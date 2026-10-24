@@ -3,6 +3,14 @@
     clc 	 	; clear carry to switch to native mode
     xce 	 	; Xchange carry & emulation bit. native mode
     rep #$18 	; Binary mode (decimal mode off), X/Y 16 bit
+
+    ldx #$2000
+ClearWRAM:
+    stz $0000, x
+    dex
+    bne ClearWRAM
+    stz $0000, x
+
     ldx #$1FFF  ; set stack to $1FFF
     txs
     jsr Init
@@ -11,7 +19,7 @@
 .bank 0
 .section "Snes_Init" SEMIFREE
 Init:
-    sep	#$30    ; X,Y,A are 8 bit numbers
+    sep	#$20    ; A is 8-bit
     lda	#$8F    ; screen off, full brightness
     sta	$2100   ; brightness + screen enable register 
     stz	$2101   ; Sprite register (size + address in VRAM) 
