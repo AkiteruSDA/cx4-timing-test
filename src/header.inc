@@ -30,12 +30,6 @@
     VERSION $00                   ; $00 = 1.00, $01 = 1.01, etc.
 .ENDSNES
 
-;.SNESEXPANDEDHEADER
-;    MAKERCODE "KB"
-;    GAMECODE "XC4J"
-;    CHIPSETSUBTYPE $03
-;.ENDSNES
-
 .SNESNATIVEVECTOR                 ; Define Native Mode interrupt vector table
     COP EmptyHandler
     BRK EmptyHandler
