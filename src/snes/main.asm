@@ -2,6 +2,7 @@
 .include "header.inc"
 .include "snesheader.inc"
 .include "init.asm"
+.include "utils.asm"
 
 ; Constants
 .define MajorVersion "0"
@@ -30,6 +31,12 @@ Start:
     jsr DoPreload
     jsr RunCX4
 
+    ldx #$0149
+    ldy #$00B2
+    jsr HVToMasterClocks
+    sty $00
+    stx $02
+
     jsr SetupVRAM
 
     ; Load title text into WRAM buffer
@@ -57,9 +64,9 @@ SetupPreload:
 DoPreload:
     ; CX4 program ROM addr = base ($7F49-$7F4B) + page ($7F4D-$7F4E) * 512
     ; Preloads my fixed program for now, make it more dynamic later
-    ldx #LOWORD(CX4Page)
+    ldx #LOWORD(CX4Page1)
     stx $7F49 ; CX4 program ROM base address, 16-bit X writes $7F4A as well
-    lda #BANKBYTE(CX4Page)
+    lda #BANKBYTE(CX4Page1)
     sta $7F4B ; CX4 program ROM base bank
     ldx #$0000
     stx $7F4D ; Set page number (0 for now), 16-bit X writes $7F4E as well
