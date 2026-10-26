@@ -235,3 +235,13 @@ ReadHV:
     xba
     tay ; Transfers whole A even if A is 8-bit
     rts
+
+; Get master clocks at current H/V
+;
+; Result (32-bit)
+; X - High word of master clocks
+; Y - Low word of master clocks
+GetCurrMasterClocks:
+    jsr ReadHV
+    jsr HVToMasterClocks
+    rts
