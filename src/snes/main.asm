@@ -27,15 +27,22 @@ TitleText:
 Start:
     Snes_Init
 
+    jsr ReadHV
+    jsr HVToMasterClocks
+    phx
+    phy
+
     jsr SetupPreload
     jsr DoPreload
     jsr RunCX4
 
-    ldx #$0149
-    ldy #$00B2
+    jsr ReadHV
     jsr HVToMasterClocks
+    jsr MasterClocksDelta
     sty $00
     stx $02
+    plx
+    plx
 
     jsr SetupVRAM
 

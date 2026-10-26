@@ -12,7 +12,6 @@
 ; Y - Low word of master clocks
 HVToMasterClocks:
     rep #$20 ; Make A 16-bit for this calculation
-    .ACCU 16 ; Tell WLA-DX that A is 16-bit
 
     ; Mask H and V to 9 bits since valid values are < 512
     tya
@@ -181,5 +180,58 @@ HVToMasterClocks:
 @done
     tay
     sep #$20 ; A back to 8-bit
-    .ACCU 8 ; Tell WLA-DX that A is 8-bit again
+    rts
+
+; Calculate the number of master clocks between two points in time,
+; taking into account adjustment for the end being on the next frame.
+;
+; Params (Stack offset $01 is return addr)
+; Stack offset $03 - Low word of start
+; Stack offset $05 - High word of start
+; X - High word of end
+; Y - Low word of end
+; Result (32-bit)
+; X - High word of delta
+; Y - Low word of delta
+MasterClocksDelta:
+    rep #$20 ; Set A to 16-bit for this calculation
+    tya
+    sec ; Set carry tells sbc there's no borrow coming in
+    sbc $03, s ; Low word of end - low word of start
+    tay
+    txa
+    sbc $05, s ; High word of end - high word of start - borrow from last sbc
+    tax
+    bcs @done ; If carry is set, then there's no borrow, so end and start are on the same frame
+    ; If there's a borrow, the end is on the next frame, so we need to add one frame worth of master clocks
+    ; One frame has 357368 ($573F8) master clocks (1364 master clocks per line * 262 lines)
+    tya
+    clc
+    adc #$73F8 ; Add low word of one frame to result
+    tay
+    txa
+    adc #$0005 ; Add high word of one frame to result, including any carry from prev adc
+    tax
+@done
+    sep #$20 ; Set A back to 8-bit
+    rts
+
+; Latch and read current H/V
+;
+; Result
+; X - H dot count (16-bit)
+; Y - V dot count (16-bit)
+ReadHV:
+    lda $2137 ; Latch H/V into $213C (H) and $213D (V)
+    lda $213F ; Reset H/V read order
+    lda $213C ; First read of $213C gives low byte of H
+    xba
+    lda $213C ; Second read of $213C gives bit 8
+    xba
+    tax ; Transfers whole A even if A is 8-bit
+    lda $213D ; First read of $213D gives low byte of V
+    xba
+    lda $213D ; Second read of $213D gives bit 8
+    xba
+    tay ; Transfers whole A even if A is 8-bit
     rts
