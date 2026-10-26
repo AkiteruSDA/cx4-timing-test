@@ -11,9 +11,9 @@ SetupPreload:
 DoPreload:
     ; CX4 program ROM addr = base ($7F49-$7F4B) + page ($7F4D-$7F4E) * 512
     ; Preloads my fixed program for now, make it more dynamic later
-    ldx #LOWORD(CX4Page1)
+    ldx #LOWORD(CX4Baseline)
     stx $7F49 ; CX4 program ROM base address, 16-bit X writes $7F4A as well
-    lda #BANKBYTE(CX4Page1)
+    lda #BANKBYTE(CX4Baseline)
     sta $7F4B ; CX4 program ROM base bank
     ldx #$0000
     stx $7F4D ; Set page number (0 for now), 16-bit X writes $7F4E as well

@@ -1,79 +1,92 @@
+; Get the CX4 PC within a page from a label
+; Labels are byte positions, and CX4 instructions are 2 bytes each
+.FUNCTION CX4PC(label) (((label) & $1FF) / 2)
+
 .include "defines.inc"
 .include "header.inc"
+
+.MACRO Repeat
+    .REPT \1
+    \2
+    .ENDR
+.ENDM
+
+.define CX4ProgramNum 0
+
+.MACRO Test
+; Making tests 256 bytes, 2 tests per page
+.org CX4ProgramsPage*512 + CX4ProgramNum*256
+    ; Optional label for starting groups of tests
+    ; Need to be after .org
+    .IF NARGS > 2
+\3:
+    .ENDIF
+
+    ; Basic loop for testing cycle counts
+    ld a, $FF ; Run each set of instructions 256 times
+    swap a, r0 ; Store counter in R0 so that instruction can use A
+    ; NOTE: WLA-DX apparently has no way to use $58 register in ld mar? It becomes an immediate
+    .dw $6258 ; ld mar,$58 ; Memory access register is #$8000 aka ROM. $58 is a fixed register always containing #$008000
+    ld a, 1
+    cmp a, $0 ; Initialize flags
+-
+    Repeat \1, \2
+    swap a, r0
+    sub a, 1
+    swap a, r0 ; Decrement loop counter
+    jmp ge, CX4PC(-) ; Loop again if carry is set (A was greater than or equal/GE to 0)
+    halt ; Trigger IRQ since test is finished
+    .redefine CX4ProgramNum, CX4ProgramNum + 1
+.ENDM
 
 .bank 0
 
 ; CX4 programs start at $2000 in ROM ($10*512), or $A000 at runtime (ROM starts at $8000 at runtime)
-.org CX4ProgramsPage*512
-CX4Page1:
-Page1Program1:
-    ; Basic loop for testing cycle counts
-    ld a, $FF ; Run each set of instructions 256 times
-    swap a, r0 ; Store counter in R0 so that instruction can use A
-    ; NOTE: WLA-DX apparently has no way to use $58 register in ld mar? It becomes an immediate
-    .dw $6258 ; ld mar,$58 ; Memory access register is #$8000 aka ROM. $58 is a fixed register always containing #$008000
-    ld a, 1
-    cmp a, $0 ; Initialize flags
-@loop:
-    ; Instructions will go here in other loops
-    swap a, r0
-    sub a, 1
-    swap a, r0 ; Decrement loop counter
-    ; Gonna need to figure out how to do this jump in a macro without the label
-    jmp ge, @loop - CX4Page1 ; Loop again if carry is set (A was greater than or equal/GE to 0)
-    halt ; Trigger IRQ since test is finished
 
-.org CX4ProgramsPage*512 + 256
-Page1Program2:
-    ; Basic loop for testing cycle counts
-    ld a, $FF ; Run each set of instructions 256 times
-    swap a, r0 ; Store counter in R0 so that instruction can use A
-    ; NOTE: WLA-DX apparently has no way to use $58 register in ld mar? It becomes an immediate
-    .dw $6258 ; ld mar,$58 ; Memory access register is #$8000 aka ROM. $58 is a fixed register always containing #$008000
-    ld a, 1
-    cmp a, $0 ; Initialize flags
-@loop:
-    ; Instructions will go here in other loops
-    swap a, r0
-    sub a, 1
-    swap a, r0 ; Decrement loop counter
-    ; Gonna need to figure out how to do this jump in a macro without the label
-    jmp ge, @loop - CX4Page1 ; Loop again if carry is set (A was greater than or equal/GE to 0)
-    halt ; Trigger IRQ since test is finished
+    Test 0, "nop", CX4Baseline ; baseline loop overhead for all tests
+    Test 100, "nop", CX4Nop ; assuming nop is 1 cycle
 
-.org (CX4ProgramsPage + 1)*512
-CX4Page2:
-Page2Program1:
-    ; Basic loop for testing cycle counts
-    ld a, $FF ; Run each set of instructions 256 times
-    swap a, r0 ; Store counter in R0 so that instruction can use A
-    ; NOTE: WLA-DX apparently has no way to use $58 register in ld mar? It becomes an immediate
-    .dw $6258 ; ld mar,$58 ; Memory access register is #$8000 aka ROM. $58 is a fixed register always containing #$008000
-    ld a, 1
-    cmp a, $0 ; Initialize flags
-@loop:
-    ; Instructions will go here in other loops
-    swap a, r0
-    sub a, 1
-    swap a, r0 ; Decrement loop counter
-    ; Gonna need to figure out how to do this jump in a macro without the label
-    jmp ge, @loop - CX4Page2 ; Loop again if carry is set (A was greater than or equal/GE to 0)
-    halt ; Trigger IRQ since test is finished
-
-.org (CX4ProgramsPage + 1)*512 + 256
-Page2Program2:
-    ; Basic loop for testing cycle counts
-    ld a, $FF ; Run each set of instructions 256 times
-    swap a, r0 ; Store counter in R0 so that instruction can use A
-    ; NOTE: WLA-DX apparently has no way to use $58 register in ld mar? It becomes an immediate
-    .dw $6258 ; ld mar,$58 ; Memory access register is #$8000 aka ROM. $58 is a fixed register always containing #$008000
-    ld a, 1
-    cmp a, $0 ; Initialize flags
-@loop:
-    ; Instructions will go here in other loops
-    swap a, r0
-    sub a, 1
-    swap a, r0 ; Decrement loop counter
-    ; Gonna need to figure out how to do this jump in a macro without the label
-    jmp ge, @loop - CX4Page2 ; Loop again if carry is set (A was greater than or equal/GE to 0)
-    halt ; Trigger IRQ since test is finished
+    Test 100, "ld a, $12", CX4OneCycleTests
+    Test 100, "ld a, r1"
+    Test 100, "mov pl, $00"
+    Test 100, "add a, $01"
+    Test 100, "add a, r1"
+    Test 100, "subr a, $01"
+    Test 100, "subr a, r1"
+    Test 100, "sub a, $01"
+    Test 100, "sub a, r1"
+    Test 100, "cmp a, $01"
+    Test 100, "cmp a, r1"
+    Test 100, "cmpr a, $01"
+    Test 100, "cmpr a, r1"
+    Test 100, "mul $03"
+    Test 100, "mul r1"
+    Test 100, "xnor a, $01"
+    Test 100, "xnor a, r1"
+    Test 100, "xor a, $01"
+    Test 100, "xor a, r1"
+    Test 100, "and a, $01"
+    Test 100, "and a, r1"
+    Test 100, "or a, $01"
+    Test 100, "or a, r1"
+    Test 100, "shr a, $01"
+    Test 100, "shr a, r1"
+    Test 100, "asr a, $01"
+    Test 100, "asr a, r1"
+    Test 100, "ror a, $01"
+    Test 100, "ror a, r1"
+    Test 100, "shl a, $01"
+    Test 100, "shl a, r1"
+    Test 100, "sxb a"
+    Test 100, ".dw $E061" ; st r1, a: this breaks in a macro
+    Test 100, "swap a, r1"
+    Test 100, "inc mar"
+    Test 100, "clear"
+    Test 100, "rdram 0, $00"
+    Test 100, ".dw $6800" ; rdram 0, a: this breaks in a macro
+    Test 100, "wrram 0, $00"
+    Test 100, ".dw $E800" ; wrram 0, a: this breaks in a macro
+    Test 100, "rdrom $000"
+    Test 100, "rdrom a"
+    Test 100, "wait"
+CX4OneCycleTestsEnd:
