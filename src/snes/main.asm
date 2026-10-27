@@ -4,6 +4,7 @@
 .include "init.asm"
 .include "timing.asm"
 .include "cx4.asm"
+.include "testing.asm"
 .include "gfx.asm"
 
 VBlank: ; Needed to satisfy interrupt definition in "header.inc"
@@ -19,20 +20,72 @@ TitleText:
 Start:
     Snes_Init
 
-    jsr GetCurrMasterClocks
-    phx
-    phy
-
     jsr SetupPreload
-    jsr DoPreload
-    jsr RunCX4
 
-    jsr GetCurrMasterClocks
-    jsr MasterClocksDelta
+    ldx #CX4Nop
+    jsr TimeTestMin
     sty $00
     stx $02
-    plx
-    plx
+
+    ldx #CX4Nop + 256
+    jsr TimeTestMin
+    sty $04
+    stx $06
+
+    ldx #CX4Nop + 512
+    jsr TimeTestMin
+    sty $08
+    stx $0A
+
+    ldx #CX4Nop + 768
+    jsr TimeTestMin
+    sty $0C
+    stx $0E
+
+    ldx #CX4Nop + 1024
+    jsr TimeTestMin
+    sty $10
+    stx $12
+
+    ldx #CX4Nop
+    jsr TimeTestMin
+    sty $14
+    stx $16
+
+    ldx #CX4Nop
+    jsr TimeTestMin
+    sty $18
+    stx $1A
+
+    ldx #CX4Nop
+    jsr TimeTestMin
+    sty $1C
+    stx $1E
+
+    ldx #CX4Nop
+    jsr TimeTestMin
+    sty $20
+    stx $22
+
+    ldx #CX4Nop + 768
+    jsr TimeTestMin
+    sty $24
+    stx $26
+
+    ldx #CX4Nop + 1024
+    jsr TimeTestMin
+    sty $28
+    stx $2A
+
+    ldx #CX4Nop + 768
+    jsr TimeTestMin
+    sty $2C
+    stx $2E
+
+    ldx #CX4Nop + 1024
+    jsr TimeTestMin
+    sty $30
+    stx $32
 
     jsr SetupVRAM
 

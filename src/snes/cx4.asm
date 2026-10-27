@@ -8,12 +8,14 @@ SetupPreload:
     bpl @loop
     rts
 
+; Preload a CX4 program page
+; 
+; Params
+; X - Page address to preload
 DoPreload:
     ; CX4 program ROM addr = base ($7F49-$7F4B) + page ($7F4D-$7F4E) * 512
-    ; Preloads my fixed program for now, make it more dynamic later
-    ldx #LOWORD(CX4Baseline)
     stx $7F49 ; CX4 program ROM base address, 16-bit X writes $7F4A as well
-    lda #BANKBYTE(CX4Baseline)
+    lda #0 ; Assume programs are in bank 0 for now
     sta $7F4B ; CX4 program ROM base bank
     ldx #$0000
     stx $7F4D ; Set page number (0 for now), 16-bit X writes $7F4E as well
@@ -21,13 +23,18 @@ DoPreload:
     jsl WRAMPreload
     rts
 
+; Run a cached CX4 program
+;
+; Params
+; A - CX4 PC to start execution from
 RunCX4:
-    lda #$01
-    sta $7F51 ; Disable CX4 halt IRQ for now, but we'll want to use it eventually
-    stz $7F4F ; Set CX4 PC to 0 and start execution
--   lda $7F5E ; Read CX4 status register
-    and #$40 ; Check if still running
-    bne - ; Loop until not running
+    stz $7F51 ; Enable CX4 halt IRQ
+    sei ; Prevent jumping to IRQ handler when CPU wakes up
+    sta $7F4F ; Set CX4 PC from A and start execution
+    wai ; Wait until CX4 program halts/raises IRQ
+    lda #1
+    sta $7F51 ; Acknowledge halt IRQ
+    cli ; Re-enable interrupts
     rts
 
 ; This code is copied to WRAM and run from there to preload CX4 code
