@@ -2,6 +2,7 @@
 .include "header.inc"
 .include "snesheader.inc"
 .include "init.asm"
+.include "math.asm"
 .include "timing.asm"
 .include "cx4.asm"
 .include "testing.asm"
@@ -10,6 +11,13 @@
 VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     rti
 
+; Persisting data
+.enum $0000
+    OverheadMC  dd
+    NopMC       dd ; Nop test MC - overhead
+    ThresholdMC dd ; OverheadMC + (NopMC / 2)
+.ende
+
 .bank 0
 .section "MainCode"
 
@@ -17,75 +25,59 @@ TitleText:
     .db "CX4 Timing Test v", MajorVersion, ".", MinorVersion, 0 ; 0 is the terminator character here
     .db "https://github.com/AkiteruSDA", 0
 
+PassText:
+    .db "Pass", 0
+FailText:
+    .db "Fail", 0
+
+AssumeText:
+    .db "Assumes NOP is 1 cycle", 0
+
+OneCycleText:
+    .db "1-cycle opcodes - ", 0
+
 Start:
     Snes_Init
 
     jsr SetupPreload
 
+    ; Get test overhead/comparison timings for tests
+
+    ; Get master clocks for loop overhead
+    ldx #CX4Overhead
+    jsr TimeTestMin
+    sty OverheadMC
+    stx OverheadMC + 2
+    phx
+    phy
+
+    ; Get master clocks for NOP test minus overhead
+    ; This is used to represent a single cycle but in master clocks
     ldx #CX4Nop
     jsr TimeTestMin
-    sty $00
-    stx $02
+    jsr Sub32
+    sty NopMC
+    stx NopMC + 2
+    plx
+    plx
 
-    ldx #CX4Nop + 256
-    jsr TimeTestMin
-    sty $04
-    stx $06
+    ; Calculate a threshold for counting cycles in other tests
+    ; ThresholdMC = OverheadMC + (NopMC / 2)
+    ; We run a test, get the total MCs for it including overhead, and subtract NopMC
+    ; until our running MC is < ThresholdMC
+    ; The number of subtractions until that condition is the cycle count for the test
+    ldy NopMC
+    ldx NopMC + 2
+    jsr Half32
+    pei (OverheadMC + 2) ; pei pushes the 16-bit value located at the operand in parentheses
+    pei (OverheadMC)
+    jsr Add32
+    sty ThresholdMC
+    stx ThresholdMC + 2
+    plx
+    plx
 
-    ldx #CX4Nop + 512
-    jsr TimeTestMin
-    sty $08
-    stx $0A
-
-    ldx #CX4Nop + 768
-    jsr TimeTestMin
-    sty $0C
-    stx $0E
-
-    ldx #CX4Nop + 1024
-    jsr TimeTestMin
-    sty $10
-    stx $12
-
-    ldx #CX4Nop
-    jsr TimeTestMin
-    sty $14
-    stx $16
-
-    ldx #CX4Nop
-    jsr TimeTestMin
-    sty $18
-    stx $1A
-
-    ldx #CX4Nop
-    jsr TimeTestMin
-    sty $1C
-    stx $1E
-
-    ldx #CX4Nop
-    jsr TimeTestMin
-    sty $20
-    stx $22
-
-    ldx #CX4Nop + 768
-    jsr TimeTestMin
-    sty $24
-    stx $26
-
-    ldx #CX4Nop + 1024
-    jsr TimeTestMin
-    sty $28
-    stx $2A
-
-    ldx #CX4Nop + 768
-    jsr TimeTestMin
-    sty $2C
-    stx $2E
-
-    ldx #CX4Nop + 1024
-    jsr TimeTestMin
-    sty $30
-    stx $32
+    jsr RunOneCycleTests
 
     jsr SetupVRAM
 
@@ -94,6 +86,11 @@ Start:
     ldy #$82 ; Load destination offset into Y for WriteText sub
     jsr WriteText
     ldy #$C2 ; Move to next line for credit text
+    jsr WriteText
+
+    ; Load assumption text into WRAM buffer
+    ldx #AssumeText ; Load assumption text addr into X for WriteText sub
+    ldy #$142 ; Load destination offset into Y for WriteText sub
     jsr WriteText
 
     ; Tests will go here eventually

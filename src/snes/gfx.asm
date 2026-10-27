@@ -40,8 +40,13 @@ SetupVRAM:
     rts
 
 ; Write text to the WRAM buffer using X as the source address in ROM and Y as the destination offset from #TextBuffer in WRAM
+;
+; Params
 ; X - Text source addr
 ; Y - Text destination offset in WRAM
+; Results
+; X - Address after the terminator char
+; Y - Offset of tile after last tile written
 WriteText:
     rep #$20 ; 16-bit A since tiles are 16 bits each
 @loop:

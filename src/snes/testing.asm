@@ -93,3 +93,81 @@ TimeTestMin:
     tax
     sep #$20 ; A back to 8-bit
     rts
+
+; Count CX4 cycles in a test result
+;
+; Params
+; X - High word of test MC
+; Y - Low word of test MC
+; Results
+; A - Cycle count
+CountCycles:
+    lda #0
+    pha ; Running cycle count
+@loop
+    pei (ThresholdMC + 2)
+    pei (ThresholdMC)
+    jsr Cmp32 ; Check if running MC from test >= threshold
+    rep #$20
+    pla
+    pla
+    sep #$20
+    bcc @done ; Below threshold, cycle count found
+    pei (NopMC + 2)
+    pei (NopMC)
+    jsr Sub32 ; Remove NopMC master clocks from test
+    rep #$20
+    pla
+    pla
+    sep #$20
+    lda $01, s
+    inc a
+    sta $01, s ; Increment cycle count
+    bra @loop
+@done
+    pla ; Pop final cycle count
+    rts
+
+; Run the tests for the one-cycle opcodes and print the result
+RunOneCycleTests:
+    ldx #OneCycleText
+    ldy #$01C2 ; Load destination offset into Y for WriteText sub
+    jsr WriteText
+    phy ; Push next tile offset for writing result later
+
+    ; Store addr of first test and start running them
+    rep #$20
+    lda #CX4OneCycleTests
+    pha
+@testLoop
+    ; Run the test
+    tax
+    jsr TimeTest
+    jsr CountCycles
+    cmp.b #1 ; Should be one cycle
+    bne @fail
+
+    ; Check if we're done with the tests in this set
+    rep #$20
+    pla
+    clc
+    adc #256
+    pha
+    cmp #CX4OneCycleTestsEnd
+    bcc @testLoop
+
+    ; Print the result
+@pass
+    ply
+    ply
+    ldx #PassText
+    jsr WriteText
+    sep #$20
+    rts
+@fail
+    ply
+    ply
+    ldx #FailText
+    jsr WriteText
+    sep #$20
+    rts

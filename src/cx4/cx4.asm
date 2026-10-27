@@ -43,7 +43,7 @@
 
 ; CX4 programs start at $2000 in ROM ($10*512), or $A000 at runtime (ROM starts at $8000 at runtime)
 
-    Test 0, "nop", CX4Baseline ; baseline loop overhead for all tests
+    Test 0, "nop", CX4Overhead ; baseline loop overhead for all tests
     Test 100, "nop", CX4Nop ; assuming nop is 1 cycle
 
     Test 100, "ld a, $12", CX4OneCycleTests
