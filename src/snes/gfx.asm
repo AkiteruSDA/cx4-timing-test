@@ -2,6 +2,44 @@ Font:
     .incbin "pearl.chr2"
 AfterFont:
 
+HexDigits:
+    .db "0123456789ABCDEF"
+
+; Convert a byte to a 3 byte hex string (including terminator) using each nibble as a lookup into HexDigits table
+;
+; Params
+; A - Byte to convert
+; Stack offsets $03-05 - Reserved space for hex string
+; Results
+; Stack offset $03 - Char for high nibble
+; Stack offset $04 - Char for low nibble
+; Stack offset $05 - Terminator
+ByteToHexStr:
+    pha ; Push A to use for both nibbles
+    phx ; Push X to avoid clobbering it, these pushes move reserved stack space to $06-08
+    rep #$20
+    and #$000F ; Get low nibble
+    tax
+    sep #$20
+    lda.w HexDigits, x ; Lookup low nibble character
+    sta $07, s
+    lda $03, s ; Get original byte to convert
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    rep #$20
+    and #$000F ; Get high nibble (shifted right four times)
+    tax
+    sep #$20
+    lda.w HexDigits, x ; Lookup high nibble character
+    sta $06, s
+    lda #0
+    sta $08, s ; Set terminator
+    plx
+    pla
+    rts
+
 SetupVRAM:
     ; Load font into VRAM using DMA
     lda #$18
@@ -52,13 +90,13 @@ WriteText:
 @loop:
     lda $00, x
     and #$00FF ; Clear high byte of tile, contains flip/priority/palette info that can all be 0
-    beq EndChar ; Jump to end if character is terminator
+    beq @endChar ; Jump to end if character is terminator
     sta TextBuffer, y ; Store character in WRAM at #TextBuffer + Y
     inx ; Move to next character in ROM
     iny ; Move to next tile in WRAM buffer (2 bytes)
     iny
     jmp @loop
-EndChar:
+@endChar:
     sep #$20 ; Set A back to 8-bit
     inx ; Increment X again to chain strings next to each other in ROM
     rts

@@ -25,10 +25,13 @@ TitleText:
     .db "CX4 Timing Test v", MajorVersion, ".", MinorVersion, 0 ; 0 is the terminator character here
     .db "https://github.com/AkiteruSDA", 0
 
+SpaceText:
+    .db " ", 0
+
 PassText:
     .db "Pass", 0
 FailText:
-    .db "Fail", 0
+    .db "Fail ", 0
 
 AssumeText:
     .db "Assumes NOP is 1 cycle", 0
@@ -92,8 +95,6 @@ Start:
     ldx #AssumeText ; Load assumption text addr into X for WriteText sub
     ldy #$142 ; Load destination offset into Y for WriteText sub
     jsr WriteText
-
-    ; Tests will go here eventually
 
     jsr DrawScreen
 

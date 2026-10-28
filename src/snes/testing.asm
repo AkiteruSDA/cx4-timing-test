@@ -165,9 +165,30 @@ RunOneCycleTests:
     sep #$20
     rts
 @fail
-    ply
-    ply
+    plx ; failing test address
+    ply ; tile offset
+    pha ; Save cycle count
+    lda $0B, x
+    pha ; Save opcode
     ldx #FailText
     jsr WriteText
+    pha
+    pha
+    pha ; Reserve 3 bytes on stack for hex strings
+    lda $04, s ; Load failing opcode from stack
+    jsr ByteToHexStr ; Convert failing opcode to hex string
+    tsx
+    inx ; Transfer byte string address in stack to X to write text
+    jsr WriteText
+    ldx #SpaceText
+    jsr WriteText
+    lda $05, s ; Load failing cycle count from stack
+    jsr ByteToHexStr
+    tsx
+    inx
+    jsr WriteText
+    pla
+    plx
+    plx
     sep #$20
     rts
