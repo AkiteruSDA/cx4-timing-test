@@ -163,5 +163,5 @@ CX4NotTakenSkipTestsEnd:
 CX4TakenSkipTestsEnd:
 
 .redefine CX4UnitFiller, "wait"
-    Test 100, ".dw $602E", "nop", CX4BusReadTests ; ld a, $2E: WLA-DX currently assembles this to an immediate
+    Test 100, ".dw $612E", "nop", CX4BusReadTests ; ld mdr, $2E: WLA-DX currently assembles this to an immediate
 CX4BusReadTestsEnd:
