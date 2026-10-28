@@ -14,17 +14,31 @@
     cycles: .db 1
 .ENDST
 .DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw TakenShortJumpText
+    text:   .dw TakenJumpText
     tile:   .dw $0282
     start:  .dw CX4TakenShortJumpTests
     end:    .dw CX4TakenShortJumpTestsEnd
     cycles: .db 3
 .ENDST
 .DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw NotTakenShortJumpText
+    text:   .dw NotTakenJumpText
     tile:   .dw $02C2
     start:  .dw CX4NotTakenShortJumpTests
     end:    .dw CX4NotTakenShortJumpTestsEnd
+    cycles: .db 1
+.ENDST
+.DSTRUCT TakenFarJumpGroup INSTANCEOF TestGroup VALUES
+    text:   .dw TakenJumpText
+    tile:   .dw $0382
+    start:  .dw CX4TakenFarJumpTests
+    end:    .dw CX4TakenFarJumpTestsEnd
+    cycles: .db 3
+.ENDST
+.DSTRUCT NotTakenFarJumpGroup INSTANCEOF TestGroup VALUES
+    text:   .dw NotTakenJumpText
+    tile:   .dw $03C2
+    start:  .dw CX4NotTakenFarJumpTests
+    end:    .dw CX4NotTakenFarJumpTestsEnd
     cycles: .db 1
 .ENDST
 

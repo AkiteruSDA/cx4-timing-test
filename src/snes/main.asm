@@ -42,10 +42,13 @@ OneCycleText:
 ShortJumpText:
     .db "Short jumps", 0
 
-TakenShortJumpText:
+FarJumpText:
+    .db "Far jumps, same page", 0
+
+TakenJumpText:
     .db "Taken       (3) - ", 0
 
-NotTakenShortJumpText:
+NotTakenJumpText:
     .db "Not taken   (1) - ", 0
 
 Start:
@@ -98,6 +101,14 @@ Start:
     ldx #TakenShortJumpGroup
     jsr RunTestGroup
     ldx #NotTakenShortJumpGroup
+    jsr RunTestGroup
+
+    ldx #FarJumpText
+    ldy #$0342
+    jsr WriteText
+    ldx #TakenFarJumpGroup
+    jsr RunTestGroup
+    ldx #NotTakenFarJumpGroup
     jsr RunTestGroup
 
     jsr SetupVRAM

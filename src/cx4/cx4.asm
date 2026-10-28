@@ -28,6 +28,7 @@
     ; NOTE: WLA-DX apparently has no way to use $58 register in ld mar? It becomes an immediate
     .dw $6258 ; ld mar,$58 ; Memory access register is #$8000 aka ROM. $58 is a fixed register always containing #$008000
     ld a, 1
+    ld p, $00 ; Far jumps go to page P, always 0 for now
 -
 .IF NARGS > 2
     ; An optional setup instruction at the start of each loop
@@ -115,3 +116,16 @@ CX4TakenShortJumpTestsEnd:
     Test 100, "jmp mi, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
     Test 100, "jmp vs, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
 CX4NotTakenShortJumpTestsEnd:
+
+    Test 100, "jmp.f ((CADDR + 2) & $1FF) / 2", "nop", CX4TakenFarJumpTests
+    Test 100, "jmp eq.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $01"
+    Test 100, "jmp ge.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
+    Test 100, "jmp mi.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $02"
+    ; Test 100, "jmp vs.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $02" ; bsnes, Mesen, and MiSter don't agree on V flag behaviour, so skip for now
+CX4TakenFarJumpTestsEnd:
+
+    Test 100, "jmp eq.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $00", CX4NotTakenFarJumpTests
+    Test 100, "jmp ge.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $02"
+    Test 100, "jmp mi.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
+    Test 100, "jmp vs.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
+CX4NotTakenFarJumpTestsEnd:
