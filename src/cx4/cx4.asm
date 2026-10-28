@@ -5,17 +5,26 @@
 .include "defines.inc"
 .include "header.inc"
 
+; Taken skip tests need an instruction to skip, so add a nop
+.define CX4UnitFiller 0
+
 .MACRO Repeat
     .REPT \1
     \2
+    .IF CX4UnitFiller == 1
+    nop
+    .ENDIF
     .ENDR
 .ENDM
 
-.define CX4ProgramNum 0
+.define CX4ProgramAddr CX4ProgramsPage*512
+.define CX4ProgramSize 256
 
 .MACRO Test
-; Making tests 256 bytes, 2 tests per page
-.org CX4ProgramsPage*512 + CX4ProgramNum*256
+    .IF CX4ProgramSize >= 512
+    .redefine CX4ProgramAddr, (CX4ProgramAddr + 511) & $FFFE00
+    .ENDIF
+.org CX4ProgramAddr
     ; Optional label for starting groups of tests
     ; Need to be after .org
     .IF NARGS > 3
@@ -38,7 +47,7 @@
 .ELSE
     nop
 .ENDIF
-.IF CX4ProgramNum == 0
+.IF CX4ProgramAddr == CX4ProgramsPage*512
 CX4TestInst: ; Set label for the inst so we can print it on fail
 .ENDIF
     Repeat \1, \2
@@ -47,7 +56,7 @@ CX4TestInst: ; Set label for the inst so we can print it on fail
     swap a, r0 ; Decrement loop counter
     jmp ge, CX4PC(-) ; Loop again if carry is set (A was greater than or equal/GE to 0)
     halt ; Trigger IRQ since test is finished
-    .redefine CX4ProgramNum, CX4ProgramNum + 1
+    .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize
 .ENDM
 
 .bank 0
@@ -129,3 +138,25 @@ CX4TakenFarJumpTestsEnd:
     Test 100, "jmp mi.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
     Test 100, "jmp vs.f, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
 CX4NotTakenFarJumpTestsEnd:
+
+    Test 100, "skipeq", "cmp a, $00", CX4NotTakenSkipTests
+    Test 100, "skipne", "cmp a, $01"
+    Test 100, "skipge", "cmp a, $02"
+    Test 100, "skiplt", "cmp a, $00"
+    Test 100, "skipmi", "cmp a, $00"
+    Test 100, "skippl", "cmp a, $02"
+    Test 100, "skipvs", "cmp a, $00"
+    ; Test 100, "skipvc", "cmp a, $02" ; bsnes, Mesen, and MiSter don't agree on V flag behaviour, so skip for now
+CX4NotTakenSkipTestsEnd:
+
+.redefine CX4UnitFiller, 1
+.redefine CX4ProgramSize, 512
+    Test 100, "skipeq", "cmp a, $01", CX4TakenSkipTests
+    Test 100, "skipne", "cmp a, $00"
+    Test 100, "skipge", "cmp a, $00"
+    Test 100, "skiplt", "cmp a, $02"
+    Test 100, "skipmi", "cmp a, $02"
+    Test 100, "skippl", "cmp a, $00"
+    Test 100, "skipvc", "cmp a, $00"
+    ; Test 100, "skipvs", "cmp a, $02" ; bsnes, Mesen, and MiSter don't agree on V flag behaviour, so skip for now
+CX4TakenSkipTestsEnd:

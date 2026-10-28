@@ -1,6 +1,7 @@
 .include "defines.inc"
 .include "header.inc"
 .include "snesheader.inc"
+.include "strings.inc"
 .include "init.asm"
 .include "math.asm"
 .include "timing.asm"
@@ -20,36 +21,6 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 .bank 0
 .section "MainCode"
-
-TitleText:
-    .db "CX4 Timing Test v", MajorVersion, ".", MinorVersion, 0 ; 0 is the terminator character here
-    .db "https://github.com/AkiteruSDA", 0
-
-SpaceText:
-    .db " ", 0
-
-PassText:
-    .db "Pass", 0
-FailText:
-    .db "Fail ", 0
-
-AssumeText:
-    .db "Assumes NOP is 1 cycle", 0
-
-OneCycleText:
-    .db "1-cycle opcodes - ", 0
-
-ShortJumpText:
-    .db "Short jumps", 0
-
-FarJumpText:
-    .db "Far jumps, same page", 0
-
-TakenJumpText:
-    .db "Taken       (3) - ", 0
-
-NotTakenJumpText:
-    .db "Not taken   (1) - ", 0
 
 Start:
     Snes_Init
@@ -95,8 +66,16 @@ Start:
     ldx #OneCycleGroup
     jsr RunTestGroup
 
-    ldx #ShortJumpText
+    ldx #SkipText
     ldy #$0242
+    jsr WriteText
+    ldx #TakenSkipGroup
+    jsr RunTestGroup
+    ldx #NotTakenSkipGroup
+    jsr RunTestGroup
+
+    ldx #ShortJumpText
+    ldy #$0342
     jsr WriteText
     ldx #TakenShortJumpGroup
     jsr RunTestGroup
@@ -104,7 +83,7 @@ Start:
     jsr RunTestGroup
 
     ldx #FarJumpText
-    ldy #$0342
+    ldy #$0442
     jsr WriteText
     ldx #TakenFarJumpGroup
     jsr RunTestGroup

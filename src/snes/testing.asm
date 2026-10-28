@@ -5,6 +5,7 @@
     start  dw
     end    dw
     cycles db
+    size   dw
 .ENDST
 .DSTRUCT OneCycleGroup INSTANCEOF TestGroup VALUES
     text:   .dw OneCycleText
@@ -12,34 +13,55 @@
     start:  .dw CX4OneCycleTests
     end:    .dw CX4OneCycleTestsEnd
     cycles: .db 1
+    size:   .dw 256
+.ENDST
+.DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
+    text:   .dw TakenSkipText
+    tile:   .dw $0282
+    start:  .dw CX4TakenSkipTests
+    end:    .dw CX4TakenSkipTestsEnd
+    cycles: .db 2
+    size:   .dw 512
+.ENDST
+.DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
+    text:   .dw NotTakenText
+    tile:   .dw $02C2
+    start:  .dw CX4NotTakenSkipTests
+    end:    .dw CX4NotTakenSkipTestsEnd
+    cycles: .db 1
+    size:   .dw 256
 .ENDST
 .DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
-    tile:   .dw $0282
+    tile:   .dw $0382
     start:  .dw CX4TakenShortJumpTests
     end:    .dw CX4TakenShortJumpTestsEnd
     cycles: .db 3
+    size:   .dw 256
 .ENDST
 .DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw NotTakenJumpText
-    tile:   .dw $02C2
+    text:   .dw NotTakenText
+    tile:   .dw $03C2
     start:  .dw CX4NotTakenShortJumpTests
     end:    .dw CX4NotTakenShortJumpTestsEnd
     cycles: .db 1
+    size:   .dw 256
 .ENDST
 .DSTRUCT TakenFarJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
-    tile:   .dw $0382
+    tile:   .dw $0482
     start:  .dw CX4TakenFarJumpTests
     end:    .dw CX4TakenFarJumpTestsEnd
     cycles: .db 3
+    size:   .dw 256
 .ENDST
 .DSTRUCT NotTakenFarJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw NotTakenJumpText
-    tile:   .dw $03C2
+    text:   .dw NotTakenText
+    tile:   .dw $04C2
     start:  .dw CX4NotTakenFarJumpTests
     end:    .dw CX4NotTakenFarJumpTestsEnd
     cycles: .db 1
+    size:   .dw 256
 .ENDST
 
 ; Get master clocks for a given CX4 test, including overhead
@@ -186,6 +208,8 @@ RunTestGroup:
     jsr WriteText
     plx ; Get table pointer back to push rest of data
     rep #$20
+    lda.w TestGroup.size, x
+    pha
     lda.w TestGroup.end, x
     pha
     sep #$20
@@ -209,7 +233,7 @@ RunTestGroup:
     rep #$20
     pla
     clc
-    adc #256
+    adc $06, s ; The size of each test program
     pha
     cmp $06, s ; Addr of last test
     bcc @testLoop
@@ -222,6 +246,7 @@ RunTestGroup:
     jsr WriteText
     sep #$20
     pla
+    plx
     plx
     rts
 @fail
@@ -252,5 +277,6 @@ RunTestGroup:
     plx
     sep #$20
     pla
+    plx
     plx
     rts
