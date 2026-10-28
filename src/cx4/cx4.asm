@@ -6,13 +6,14 @@
 .include "header.inc"
 
 ; Taken skip tests need an instruction to skip, so add a halt
-.define CX4UnitFiller 0
+.define CX4HasUnitFiller 0
+.define CX4UnitFiller "halt"
 
 .MACRO Repeat
     .REPT \1
     \2
-    .IF CX4UnitFiller == 1
-    halt
+    .IF CX4HasUnitFiller == 1
+    CX4UnitFiller
     .ENDIF
     .ENDR
 .ENDM
@@ -149,7 +150,7 @@ CX4NotTakenFarJumpTestsEnd:
     ; Test 100, "skipvc", "cmp a, $02" ; bsnes, Mesen, and MiSter don't agree on V flag behaviour, so skip for now
 CX4NotTakenSkipTestsEnd:
 
-.redefine CX4UnitFiller, 1
+.redefine CX4HasUnitFiller, 1
 .redefine CX4ProgramSize, 512
     Test 100, "skipeq", "cmp a, $01", CX4TakenSkipTests
     Test 100, "skipne", "cmp a, $00"
@@ -160,3 +161,7 @@ CX4NotTakenSkipTestsEnd:
     Test 100, "skipvc", "cmp a, $00"
     ; Test 100, "skipvs", "cmp a, $02" ; bsnes, Mesen, and MiSter don't agree on V flag behaviour, so skip for now
 CX4TakenSkipTestsEnd:
+
+.redefine CX4UnitFiller, "wait"
+    Test 100, ".dw $602E", "nop", CX4BusReadTests ; ld a, $2E: WLA-DX currently assembles this to an immediate
+CX4BusReadTestsEnd:

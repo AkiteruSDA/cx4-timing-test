@@ -25,6 +25,9 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 Start:
     Snes_Init
 
+    lda #$44
+    sta $7F50 ; Set CX4 waitstates to 4, matching MMX2/3
+
     jsr SetupPreload
 
     ; Get test overhead/comparison timings for tests
@@ -66,8 +69,11 @@ Start:
     ldx #OneCycleGroup
     jsr RunTestGroup
 
+    ldx #BusReadGroup
+    jsr RunTestGroup
+
     ldx #SkipText
-    ldy #$0242
+    ldy #$02C2
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
@@ -75,7 +81,7 @@ Start:
     jsr RunTestGroup
 
     ldx #ShortJumpText
-    ldy #$0342
+    ldy #$03C2
     jsr WriteText
     ldx #TakenShortJumpGroup
     jsr RunTestGroup
@@ -83,7 +89,7 @@ Start:
     jsr RunTestGroup
 
     ldx #FarJumpText
-    ldy #$0442
+    ldy #$04C2
     jsr WriteText
     ldx #TakenFarJumpGroup
     jsr RunTestGroup
@@ -102,6 +108,8 @@ Start:
     ; Load assumption text into WRAM buffer
     ldx #AssumeText ; Load assumption text addr into X for WriteText sub
     ldy #$142 ; Load destination offset into Y for WriteText sub
+    jsr WriteText
+    ldy #$182 ; Move to next line for wait states text
     jsr WriteText
 
     jsr DrawScreen

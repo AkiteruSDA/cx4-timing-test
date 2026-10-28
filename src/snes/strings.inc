@@ -11,8 +11,11 @@ FailText:
     .db "Fail ", 0
 AssumeText:
     .db "Assumes NOP is 1 cycle", 0
+    .db "Sets wait states to 4", 0
 OneCycleText:
     .db "1-cycle opcodes - ", 0
+BusReadText:
+    .db "Bus rd+wait (5) - ", 0
 ShortJumpText:
     .db "Short jumps", 0
 FarJumpText:
