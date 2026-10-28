@@ -39,6 +39,15 @@ AssumeText:
 OneCycleText:
     .db "1-cycle opcodes - ", 0
 
+ShortJumpText:
+    .db "Short jumps", 0
+
+TakenShortJumpText:
+    .db "Taken       (3) - ", 0
+
+NotTakenShortJumpText:
+    .db "Not taken   (1) - ", 0
+
 Start:
     Snes_Init
 
@@ -80,7 +89,16 @@ Start:
     plx
     plx
 
-    jsr RunOneCycleTests
+    ldx #OneCycleGroup
+    jsr RunTestGroup
+
+    ldx #ShortJumpText
+    ldy #$0242
+    jsr WriteText
+    ldx #TakenShortJumpGroup
+    jsr RunTestGroup
+    ldx #NotTakenShortJumpGroup
+    jsr RunTestGroup
 
     jsr SetupVRAM
 

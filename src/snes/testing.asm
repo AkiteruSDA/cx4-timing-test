@@ -1,3 +1,33 @@
+; Test group structs
+.STRUCT TestGroup
+    text   dw
+    tile   dw
+    start  dw
+    end    dw
+    cycles db
+.ENDST
+.DSTRUCT OneCycleGroup INSTANCEOF TestGroup VALUES
+    text:   .dw OneCycleText
+    tile:   .dw $01C2
+    start:  .dw CX4OneCycleTests
+    end:    .dw CX4OneCycleTestsEnd
+    cycles: .db 1
+.ENDST
+.DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
+    text:   .dw TakenShortJumpText
+    tile:   .dw $0282
+    start:  .dw CX4TakenShortJumpTests
+    end:    .dw CX4TakenShortJumpTestsEnd
+    cycles: .db 3
+.ENDST
+.DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
+    text:   .dw NotTakenShortJumpText
+    tile:   .dw $02C2
+    start:  .dw CX4NotTakenShortJumpTests
+    end:    .dw CX4NotTakenShortJumpTestsEnd
+    cycles: .db 1
+.ENDST
+
 ; Get master clocks for a given CX4 test, including overhead
 ;
 ; Params
@@ -128,23 +158,37 @@ CountCycles:
     pla ; Pop final cycle count
     rts
 
-; Run the tests for the one-cycle opcodes and print the result
-RunOneCycleTests:
-    ldx #OneCycleText
-    ldy #$01C2 ; Load destination offset into Y for WriteText sub
-    jsr WriteText
-    phy ; Push next tile offset for writing result later
-
-    ; Store addr of first test and start running them
+; Run a group of tests
+;
+; Params
+; X - Test table pointer
+RunTestGroup:
+    phx ; Save the table pointer
+    ldy.w TestGroup.tile, x
     rep #$20
-    lda #CX4OneCycleTests
+    lda.w TestGroup.text, x
+    tax
+    sep #$20
+    jsr WriteText
+    plx ; Get table pointer back to push rest of data
+    rep #$20
+    lda.w TestGroup.end, x
     pha
+    sep #$20
+    lda.w TestGroup.cycles, x
+    pha
+    phy ; Push tile offset after WriteText to print result
+    ldy.w TestGroup.start, x
+    phy ; Running test addr
+
+    rep #$20
+    tya
 @testLoop
     ; Run the test
     tax
     jsr TimeTest
     jsr CountCycles
-    cmp.b #1 ; Should be one cycle
+    cmp.b $05, s ; Expected cycle count on stack
     bne @fail
 
     ; Check if we're done with the tests in this set
@@ -153,7 +197,7 @@ RunOneCycleTests:
     clc
     adc #256
     pha
-    cmp #CX4OneCycleTestsEnd
+    cmp $06, s ; Addr of last test
     bcc @testLoop
 
     ; Print the result
@@ -163,12 +207,14 @@ RunOneCycleTests:
     ldx #PassText
     jsr WriteText
     sep #$20
+    pla
+    plx
     rts
 @fail
     plx ; failing test address
     ply ; tile offset
     pha ; Save cycle count
-    lda $0B, x
+    lda.w CX4TestInst - CX4Overhead + 1, x
     pha ; Save opcode
     ldx #FailText
     jsr WriteText
@@ -191,4 +237,6 @@ RunOneCycleTests:
     plx
     plx
     sep #$20
+    pla
+    plx
     rts

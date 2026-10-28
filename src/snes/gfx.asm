@@ -73,8 +73,6 @@ SetupVRAM:
     sta $2122
     lda #%11111111 ; Load the high byte of white
     sta $2122
-    lda #%00001111 ; End VBlank, setting brightness to 15 (100%).
-    sta $2100
     rts
 
 ; Write text to the WRAM buffer using X as the source address in ROM and Y as the destination offset from #TextBuffer in WRAM

@@ -18,8 +18,8 @@
 .org CX4ProgramsPage*512 + CX4ProgramNum*256
     ; Optional label for starting groups of tests
     ; Need to be after .org
-    .IF NARGS > 2
-\3:
+    .IF NARGS > 3
+\4:
     .ENDIF
 
     ; Basic loop for testing cycle counts
@@ -28,8 +28,18 @@
     ; NOTE: WLA-DX apparently has no way to use $58 register in ld mar? It becomes an immediate
     .dw $6258 ; ld mar,$58 ; Memory access register is #$8000 aka ROM. $58 is a fixed register always containing #$008000
     ld a, 1
-    cmp a, $0 ; Initialize flags
 -
+.IF NARGS > 2
+    ; An optional setup instruction at the start of each loop
+    ; Used for preparing flags for jumps, otherwise nop
+    ; Included in the overhead, so it cancels out
+    \3
+.ELSE
+    nop
+.ENDIF
+.IF CX4ProgramNum == 0
+CX4TestInst: ; Set label for the inst so we can print it on fail
+.ENDIF
     Repeat \1, \2
     swap a, r0
     sub a, 1
@@ -43,10 +53,10 @@
 
 ; CX4 programs start at $2000 in ROM ($10*512), or $A000 at runtime (ROM starts at $8000 at runtime)
 
-    Test 0, "nop", CX4Overhead ; baseline loop overhead for all tests
-    Test 100, "nop", CX4Nop ; assuming nop is 1 cycle
+    Test 0, "nop", "nop", CX4Overhead ; baseline loop overhead for all tests
+    Test 100, "nop", "nop", CX4Nop ; assuming nop is 1 cycle
 
-    Test 100, "ld a, $12", CX4OneCycleTests
+    Test 100, "ld a, $12", "nop", CX4OneCycleTests
     Test 100, "ld a, r1"
     Test 100, "mov pl, $00"
     Test 100, "add a, $01"
@@ -90,3 +100,18 @@
     Test 100, "rdrom a"
     Test 100, "wait"
 CX4OneCycleTestsEnd:
+
+; ((CADDR + 2) & $1FF) / 2 is the CX4 PC for the next jump
+; Each jump just jumps to the next one
+    Test 100, "jmp ((CADDR + 2) & $1FF) / 2", "nop", CX4TakenShortJumpTests
+    Test 100, "jmp eq, ((CADDR + 2) & $1FF) / 2", "cmp a, $01"
+    Test 100, "jmp ge, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
+    Test 100, "jmp mi, ((CADDR + 2) & $1FF) / 2", "cmp a, $02"
+    ; Test 100, "jmp vs, ((CADDR + 2) & $1FF) / 2", "cmp a, $02" ; bsnes, Mesen, and MiSter don't agree on V flag behaviour, so skip for now
+CX4TakenShortJumpTestsEnd:
+
+    Test 100, "jmp eq, ((CADDR + 2) & $1FF) / 2", "cmp a, $00", CX4NotTakenShortJumpTests
+    Test 100, "jmp ge, ((CADDR + 2) & $1FF) / 2", "cmp a, $02"
+    Test 100, "jmp mi, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
+    Test 100, "jmp vs, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
+CX4NotTakenShortJumpTestsEnd:
