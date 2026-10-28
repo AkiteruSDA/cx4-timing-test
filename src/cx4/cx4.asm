@@ -5,14 +5,14 @@
 .include "defines.inc"
 .include "header.inc"
 
-; Taken skip tests need an instruction to skip, so add a nop
+; Taken skip tests need an instruction to skip, so add a halt
 .define CX4UnitFiller 0
 
 .MACRO Repeat
     .REPT \1
     \2
     .IF CX4UnitFiller == 1
-    nop
+    halt
     .ENDIF
     .ENDR
 .ENDM
