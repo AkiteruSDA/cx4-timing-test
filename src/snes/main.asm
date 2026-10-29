@@ -28,7 +28,7 @@ Start:
     lda #$44
     sta $7F50 ; Set CX4 waitstates to 4, matching MMX2/3
 
-    jsr SetupPreload
+    jsr SetupWRAM
 
     ; Get test overhead/comparison timings for tests
 

@@ -4,5 +4,7 @@
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap
-.define WRAMPreload $0800 ; WRAM location for CX4 preload code
+.define WRAMCode $0800 ; WRAM location for CX4 preload/run code
+.define WRAMPreload WRAMCode
+.define WRAMRun WRAMCode + (CX4Run - CX4WRAMCode)
 .define CX4ProgramsPage $10

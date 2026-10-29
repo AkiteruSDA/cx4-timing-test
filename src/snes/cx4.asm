@@ -1,9 +1,9 @@
-SetupPreload:
-    ; Copy the CX4 preload trigger code into WRAM
-    ldx #CX4PreloadEnd-CX4Preload-1 ; Number of bytes to copy
+SetupWRAM:
+    ; Copy the CX4 preload/run code into WRAM
+    ldx #CX4WRAMCodeEnd-CX4WRAMCode-1 ; Number of bytes to copy
 @loop
-    lda.w CX4Preload, x
-    sta WRAMPreload, x
+    lda.w CX4WRAMCode, x
+    sta WRAMCode, x
     dex
     bpl @loop
     rts
@@ -39,15 +39,16 @@ DoPreload:
 RunCX4:
     stz $7F51 ; Enable CX4 halt IRQ
     sei ; Prevent jumping to IRQ handler when CPU wakes up
-    sta $7F4F ; Set CX4 PC from A and start execution
-    wai ; Wait until CX4 program halts/raises IRQ
+    jsl WRAMRun ; Wait until CX4 program halts/raises IRQ
     lda #1
     sta $7F51 ; Acknowledge halt IRQ
     cli ; Re-enable interrupts
     rts
 
-; This code is copied to WRAM and run from there to preload CX4 code
+; This code to preload/run the CX4 is copied to WRAM and run from there
 ; since the CX4 claims the bus when accessing ROM
+CX4WRAMCode:
+; Preload a page of CX4 code
 ;
 ; A - The cache page to preload into
 CX4Preload:
@@ -58,4 +59,12 @@ CX4Preload:
     bne - ; Loop until not running/preload complete
     cli ; Re-enable interrupts
     rtl
-CX4PreloadEnd:
+
+; Run the CX4. Currently waits for HALT to raise IRQ
+;
+; A - CX4 PC to start execution from
+CX4Run:
+    sta $7F4F ; Set CX4 PC from A and start execution
+    wai
+    rtl
+CX4WRAMCodeEnd:
