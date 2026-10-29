@@ -34,6 +34,7 @@ Start:
 
     ; Get master clocks for loop overhead
     ldx #CX4Overhead
+    ldy #256
     jsr TimeTestMin
     sty OverheadMC
     stx OverheadMC + 2
@@ -43,6 +44,7 @@ Start:
     ; Get master clocks for NOP test minus overhead
     ; This is used to represent a single cycle but in master clocks
     ldx #CX4Nop
+    ldy #256
     jsr TimeTestMin
     jsr Sub32
     sty NopMC
@@ -88,12 +90,18 @@ Start:
     ldx #NotTakenShortJumpGroup
     jsr RunTestGroup
 
-    ldx #FarJumpText
+    ldx #FarJumpSameText
     ldy #$04C2
     jsr WriteText
     ldx #TakenFarJumpGroup
     jsr RunTestGroup
     ldx #NotTakenFarJumpGroup
+    jsr RunTestGroup
+
+    ldx #FarJumpDiffText
+    ldy #$05C2
+    jsr WriteText
+    ldx #TakenFarJumpDiffGroup
     jsr RunTestGroup
 
     jsr SetupVRAM

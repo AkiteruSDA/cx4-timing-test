@@ -15,13 +15,15 @@ AssumeText:
 OneCycleText:
     .db "1-cycle opcodes - ", 0
 BusReadText:
-    .db "Bus rd+wait (5) - ", 0
+    .db "Bus LD+WAIT (5) - ", 0
 ShortJumpText:
-    .db "Short jumps", 0
-FarJumpText:
-    .db "Far jumps, same page", 0
+    .db "Short JMP", 0
+FarJumpSameText:
+    .db "Far JMP, same page", 0
+FarJumpDiffText:
+    .db "Far JMP, diff page", 0
 SkipText:
-    .db "Skips", 0
+    .db "SKIP", 0
 TakenJumpText:
     .db "Taken       (3) - ", 0
 TakenSkipText:

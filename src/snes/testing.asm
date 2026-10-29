@@ -5,7 +5,9 @@
     start  dw
     end    dw
     cycles db
+    extra  db
     size   dw
+    instOffset dw
 .ENDST
 .DSTRUCT OneCycleGroup INSTANCEOF TestGroup VALUES
     text:   .dw OneCycleText
@@ -13,7 +15,9 @@
     start:  .dw CX4OneCycleTests
     end:    .dw CX4OneCycleTestsEnd
     cycles: .db 1
+    extra:  .db 0
     size:   .dw 256
+    instOffset: .dw 0
 .ENDST
 .DSTRUCT BusReadGroup INSTANCEOF TestGroup VALUES
     text:   .dw BusReadText
@@ -21,7 +25,9 @@
     start:  .dw CX4BusReadTests
     end:    .dw CX4BusReadTestsEnd
     cycles: .db 5
+    extra:  .db 0
     size:   .dw 512
+    instOffset: .dw 0
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
@@ -29,7 +35,9 @@
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
     cycles: .db 2
+    extra:  .db 0
     size:   .dw 512
+    instOffset: .dw 0
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenText
@@ -37,7 +45,9 @@
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .db 1
+    extra:  .db 0
     size:   .dw 256
+    instOffset: .dw 0
 .ENDST
 .DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
@@ -45,7 +55,9 @@
     start:  .dw CX4TakenShortJumpTests
     end:    .dw CX4TakenShortJumpTestsEnd
     cycles: .db 3
+    extra:  .db 0
     size:   .dw 256
+    instOffset: .dw 0
 .ENDST
 .DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenText
@@ -53,7 +65,9 @@
     start:  .dw CX4NotTakenShortJumpTests
     end:    .dw CX4NotTakenShortJumpTestsEnd
     cycles: .db 1
+    extra:  .db 0
     size:   .dw 256
+    instOffset: .dw 0
 .ENDST
 .DSTRUCT TakenFarJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
@@ -61,7 +75,9 @@
     start:  .dw CX4TakenFarJumpTests
     end:    .dw CX4TakenFarJumpTestsEnd
     cycles: .db 3
+    extra:  .db 0
     size:   .dw 256
+    instOffset: .dw 0
 .ENDST
 .DSTRUCT NotTakenFarJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenText
@@ -69,13 +85,26 @@
     start:  .dw CX4NotTakenFarJumpTests
     end:    .dw CX4NotTakenFarJumpTestsEnd
     cycles: .db 1
+    extra:  .db 0
     size:   .dw 256
+    instOffset: .dw 0
+.ENDST
+.DSTRUCT TakenFarJumpDiffGroup INSTANCEOF TestGroup VALUES
+    text:   .dw TakenJumpText
+    tile:   .dw $0602
+    start:  .dw CX4TakenFarJumpDiffTests
+    end:    .dw CX4TakenFarJumpDiffTestsEnd
+    cycles: .db 3
+    extra:  .db 1 ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
+    size:   .dw 1024
+    instOffset: .dw 2 ; Offset for printing the correct opcode on fail
 .ENDST
 
 ; Get master clocks for a given CX4 test, including overhead
 ;
 ; Params
 ; X - address of test to time
+; Y - Test size
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
@@ -110,10 +139,12 @@ TimeTest:
 ;
 ; Params
 ; X - address of test to time
+; Y - Test size
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
 TimeTestMin:
+    phy ; Push test size to pass into TimeTest each loop
     rep #$20 ; Make A 16-bit for this calculation
     lda #$FFFF
     pha ; Min high word, start at max
@@ -127,11 +158,14 @@ TimeTestMin:
     ; Stack offset $02 is test addr
     ; Stack offset $04 is min low word
     ; Stack offset $06 is min high word
+    ; Stack offset $08 is test size
 
 @loop
     rep #$20
     lda $02, s
     tax
+    lda $08, s ; Load test size
+    tay
     sep #$20
     jsr TimeTest
 
@@ -165,6 +199,7 @@ TimeTestMin:
     tay
     pla ; Pop min high word
     tax
+    pla ; Pop test size
     sep #$20 ; A back to 8-bit
     rts
 
@@ -216,6 +251,12 @@ RunTestGroup:
     jsr WriteText
     plx ; Get table pointer back to push rest of data
     rep #$20
+    lda.w TestGroup.instOffset, x
+    pha
+    sep #$20
+    lda.w TestGroup.extra, x
+    pha
+    rep #$20
     lda.w TestGroup.size, x
     pha
     lda.w TestGroup.end, x
@@ -232,8 +273,12 @@ RunTestGroup:
 @testLoop
     ; Run the test
     tax
+    lda $08, s ; Load test size
+    tay
     jsr TimeTest
     jsr CountCycles
+    sec
+    sbc $0A, s ; Remove extra cycles from helper insts
     cmp.b $05, s ; Expected cycle count on stack
     bne @fail
 
@@ -254,6 +299,8 @@ RunTestGroup:
     jsr WriteText
     sep #$20
     pla
+    pla
+    plx
     plx
     plx
     rts
@@ -261,6 +308,12 @@ RunTestGroup:
     plx ; failing test address
     ply ; tile offset
     pha ; Save cycle count
+    rep #$20
+    txa
+    clc
+    adc $08, s ; Get offset for failing opcode
+    tax
+    sep #$20
     lda.w CX4TestInst - CX4Overhead + 1, x
     pha ; Save opcode
     ldx #FailText
@@ -285,6 +338,8 @@ RunTestGroup:
     plx
     sep #$20
     pla
+    pla
+    plx
     plx
     plx
     rts

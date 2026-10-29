@@ -15,6 +15,9 @@
     .IF CX4HasUnitFiller == 1
     CX4UnitFiller
     .ENDIF
+    .IF CX4HasUnitFiller == 2
+    jmp.f ((CADDR + 2) & $1FF) / 2 ; Far jump hack, jump to the next PC, on page P
+    .ENDIF
     .ENDR
 .ENDM
 
@@ -69,6 +72,7 @@ CX4TestInst: ; Set label for the inst so we can print it on fail
 
     Test 100, "ld a, $12", "nop", CX4OneCycleTests
     Test 100, "ld a, r1"
+    Test 100, "ld p, $00"
     Test 100, "mov pl, $00"
     Test 100, "add a, $01"
     Test 100, "add a, r1"
@@ -165,3 +169,8 @@ CX4TakenSkipTestsEnd:
 .redefine CX4UnitFiller, "wait"
     Test 100, ".dw $612E", "nop", CX4BusReadTests ; ld mdr, $2E: WLA-DX currently assembles this to an immediate
 CX4BusReadTestsEnd:
+
+.redefine CX4HasUnitFiller, 2 ; Writes back and forth long jumps across pages
+    Test 100, "ld p, (CADDR >> 2) & 1", "nop", CX4TakenFarJumpDiffTests
+    Test 100, "ld p, (CADDR >> 2) & 1" ; Two pages for one test, since they jump back and forth
+CX4TakenFarJumpDiffTestsEnd:
