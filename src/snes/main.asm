@@ -74,34 +74,26 @@ Start:
     ldx #BusReadGroup
     jsr RunTestGroup
 
-    ldx #SkipText
+    ldx #TakenText
     ldy #$02C2
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
-    ldx #NotTakenSkipGroup
+    ldx #TakenShortJumpGroup
+    jsr RunTestGroup
+    ldx #TakenFarJumpGroup
+    jsr RunTestGroup
+    ldx #TakenFarJumpDiffGroup
     jsr RunTestGroup
 
-    ldx #ShortJumpText
-    ldy #$03C2
+    ldx #NotTakenText
+    ldy #$0442
     jsr WriteText
-    ldx #TakenShortJumpGroup
+    ldx #NotTakenSkipGroup
     jsr RunTestGroup
     ldx #NotTakenShortJumpGroup
     jsr RunTestGroup
-
-    ldx #FarJumpSameText
-    ldy #$04C2
-    jsr WriteText
-    ldx #TakenFarJumpGroup
-    jsr RunTestGroup
     ldx #NotTakenFarJumpGroup
-    jsr RunTestGroup
-
-    ldx #FarJumpDiffText
-    ldy #$05C2
-    jsr WriteText
-    ldx #TakenFarJumpDiffGroup
     jsr RunTestGroup
 
     jsr SetupVRAM
