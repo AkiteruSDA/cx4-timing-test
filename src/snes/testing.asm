@@ -31,7 +31,7 @@
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
-    tile:   .dw $0302
+    tile:   .dw $0342
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
     cycles: .db 2
@@ -41,7 +41,7 @@
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
-    tile:   .dw $0482
+    tile:   .dw $0442
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .db 1
@@ -51,7 +51,7 @@
 .ENDST
 .DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenShortJumpText
-    tile:   .dw $0342
+    tile:   .dw $0382
     start:  .dw CX4TakenShortJumpTests
     end:    .dw CX4TakenShortJumpTestsEnd
     cycles: .db 3
@@ -61,7 +61,7 @@
 .ENDST
 .DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenShortJumpText
-    tile:   .dw $04C2
+    tile:   .dw $0482
     start:  .dw CX4NotTakenShortJumpTests
     end:    .dw CX4NotTakenShortJumpTestsEnd
     cycles: .db 1
@@ -69,31 +69,11 @@
     size:   .dw 256
     instOffset: .dw 0
 .ENDST
-.DSTRUCT TakenFarJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw TakenFarJumpText
-    tile:   .dw $0382
-    start:  .dw CX4TakenFarJumpTests
-    end:    .dw CX4TakenFarJumpTestsEnd
-    cycles: .db 3
-    extra:  .db 0
-    size:   .dw 256
-    instOffset: .dw 0
-.ENDST
-.DSTRUCT NotTakenFarJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw NotTakenFarJumpText
-    tile:   .dw $0502
-    start:  .dw CX4NotTakenFarJumpTests
-    end:    .dw CX4NotTakenFarJumpTestsEnd
-    cycles: .db 1
-    extra:  .db 0
-    size:   .dw 256
-    instOffset: .dw 0
-.ENDST
-.DSTRUCT TakenFarJumpDiffGroup INSTANCEOF TestGroup VALUES
-    text:   .dw TakenFarJumpDiffText
-    tile:   .dw $03C2
-    start:  .dw CX4TakenFarJumpDiffTests
-    end:    .dw CX4TakenFarJumpDiffTestsEnd
+.DSTRUCT FarJumpGroup INSTANCEOF TestGroup VALUES
+    text:   .dw FarJumpText
+    tile:   .dw $0282
+    start:  .dw CX4FarJumpTests
+    end:    .dw CX4FarJumpTestsEnd
     cycles: .db 3
     extra:  .db 1 ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
     size:   .dw 1024
@@ -124,7 +104,7 @@ TimeTest:
     phx
     phy
     lda $05, s ; Get CX4 PC back from stack
-    jsr RunCX4
+    jsl WRAMRun
     jsr GetCurrMasterClocks
     jsr MasterClocksDelta
 

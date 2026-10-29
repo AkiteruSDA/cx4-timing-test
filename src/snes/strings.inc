@@ -22,16 +22,12 @@ TakenSkipText:
     .db "SKIP         (2) - ", 0
 TakenShortJumpText:
     .db "Short JMP    (3) - ", 0
-TakenFarJumpText:
+FarJumpText:
     .db "Far JMP      (3) - ", 0
-TakenFarJumpDiffText:
-    .db "Far JMP page (3) - ", 0
 NotTakenText:
     .db "Not taken", 0
 NotTakenSkipText:
     .db "SKIP         (1) - ", 0
 NotTakenShortJumpText:
     .db "Short JMP    (1) - ", 0
-NotTakenFarJumpText:
-    .db "Far JMP      (1) - ", 0
 .ends

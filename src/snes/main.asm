@@ -25,6 +25,11 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 Start:
     Snes_Init
 
+    ; Init CX4 registers
+    lda #1
+    sta $7F51 ; Disable IRQ
+    stz $7F4C ; Unlock both cache pages
+    stz $7F52 ; LoROM
     lda #$44
     sta $7F50 ; Set CX4 waitstates to 4, matching MMX2/3
 
@@ -74,26 +79,23 @@ Start:
     ldx #BusReadGroup
     jsr RunTestGroup
 
+    ldx #FarJumpGroup
+    jsr RunTestGroup
+
     ldx #TakenText
-    ldy #$02C2
+    ldy #$0302
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
     ldx #TakenShortJumpGroup
     jsr RunTestGroup
-    ldx #TakenFarJumpGroup
-    jsr RunTestGroup
-    ldx #TakenFarJumpDiffGroup
-    jsr RunTestGroup
 
     ldx #NotTakenText
-    ldy #$0442
+    ldy #$0402
     jsr WriteText
     ldx #NotTakenSkipGroup
     jsr RunTestGroup
     ldx #NotTakenShortJumpGroup
-    jsr RunTestGroup
-    ldx #NotTakenFarJumpGroup
     jsr RunTestGroup
 
     jsr SetupVRAM

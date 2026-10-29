@@ -32,19 +32,6 @@ DoPreload:
     jsl WRAMPreload
     rts
 
-; Run a cached CX4 program
-;
-; Params
-; A - CX4 PC to start execution from
-RunCX4:
-    stz $7F51 ; Enable CX4 halt IRQ
-    sei ; Prevent jumping to IRQ handler when CPU wakes up
-    jsl WRAMRun ; Wait until CX4 program halts/raises IRQ
-    lda #1
-    sta $7F51 ; Acknowledge halt IRQ
-    cli ; Re-enable interrupts
-    rts
-
 ; This code to preload/run the CX4 is copied to WRAM and run from there
 ; since the CX4 claims the bus when accessing ROM
 CX4WRAMCode:
@@ -60,11 +47,13 @@ CX4Preload:
     cli ; Re-enable interrupts
     rtl
 
-; Run the CX4. Currently waits for HALT to raise IRQ
+; Run the CX4.
 ;
 ; A - CX4 PC to start execution from
 CX4Run:
     sta $7F4F ; Set CX4 PC from A and start execution
-    wai
+-   lda $7F5E ; Read CX4 status register
+    and #$40 ; Check if still running
+    bne - ; Loop until not running/preload complete
     rtl
 CX4WRAMCodeEnd:
