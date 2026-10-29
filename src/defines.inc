@@ -8,3 +8,4 @@
 .define WRAMPreload WRAMCode
 .define WRAMRun WRAMCode + (CX4Run - CX4WRAMCode)
 .define CX4ProgramsPage $10
+.define CX4ProgramsBase $8000 + CX4ProgramsPage*512

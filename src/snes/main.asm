@@ -26,6 +26,9 @@ Start:
     Snes_Init
 
     ; Init CX4 registers
+    ldx #CX4ProgramsBase
+    stx $7F49
+    stz $7F4B
     lda #1
     sta $7F51 ; Disable IRQ
     stz $7F4C ; Unlock both cache pages

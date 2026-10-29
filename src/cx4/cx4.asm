@@ -139,7 +139,8 @@ CX4TakenSkipTestsEnd:
     Test 100, ".dw $612E", "nop", CX4BusReadTests ; ld mdr, $2E: WLA-DX currently assembles this to an immediate
 CX4BusReadTestsEnd:
 
+.redefine CX4ProgramAddr, (CX4ProgramAddr + 1023) & $FFFC00 ; Tests with 2 pages need to be aligned to 1024 for the ld p formula
 .redefine CX4HasUnitFiller, 2 ; Writes back and forth long jumps across pages
-    Test 100, "ld p, (CADDR >> 2) & 1", "nop", CX4FarJumpTests
-    Test 100, "ld p, (CADDR >> 2) & 1" ; Two pages for one test, since they jump back and forth
+    Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", "nop", CX4FarJumpTests
+    Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1" ; Two pages for one test, since they jump back and forth
 CX4FarJumpTestsEnd:

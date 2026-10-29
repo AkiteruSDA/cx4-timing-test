@@ -95,7 +95,12 @@ TimeTest:
     lsr a ; Mask and divide by 2 for CX4 PC (2 bytes per instruction)
     pha ; Will use later
     txa
-    and #$FE00 ; Get full page address (2 programs per page)
+    ; Get program page num from test addr
+    sec
+    sbc #CX4ProgramsBase
+    xba ; 8 right shifts
+    lsr a ; One more shift (512 bytes per page)
+    and #$007F ; Clear high byte from xba
     tax
     sep #$20 ; A back to 8-bit
 

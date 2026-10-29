@@ -11,22 +11,18 @@ SetupWRAM:
 ; Preload a CX4 program page
 ; 
 ; Params
-; X - Page address to preload
+; X - Page number to preload
 ; Y - Test size
 DoPreload:
-    ; CX4 program ROM addr = base ($7F49-$7F4B) + page ($7F4D-$7F4E) * 512
-    stx $7F49 ; CX4 program ROM base address, 16-bit X writes $7F4A as well
-    lda #0 ; Assume programs are in bank 0 for now
-    sta $7F4B ; CX4 program ROM base bank
     cpy #1024 ; Check if this test has two pages
     bne @onePage
     ; Test requires two pages to be preloaded
-    ldx #$0001
-    stx $7F4D ; Load page 1 first
+    inx
+    stx $7F4D ; Load next page first
     lda #$01 ; A used by WRAMPreload for cache page to load into
     jsl WRAMPreload
+    dex ; Next page loaded, load first page
 @onePage
-    ldx #$0000
     stx $7F4D ; Set page number, 16-bit X writes $7F4E as well
     lda #$00 ; A used by WRAMPreload for cache page to load into
     jsl WRAMPreload
