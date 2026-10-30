@@ -1,9 +1,12 @@
 ; Constants
 .define MajorVersion "0"
 .define MinorVersion "01"
-; Arbitrary threshold for checking if NOP actually takes time
-; 1/8 of hypothetical NopMC based on master clock and CX4 clock
-.define MinNopMC 256 * 100 * 21477 / 20000 / 8
+; Hypothetical master clocks for NopMC based on CX4 and SNES nominal clocks
+.define NominalNopMC 256 * 100 * 21477 / 20000
+; For checking if measured NopMC is within 1% of expected master clocks
+; Not tighter due to ceramic resonator error and other noise
+.define MinValidNopMC NominalNopMC * 99 / 100
+.define MaxValidNopMC NominalNopMC * 101 / 100
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap

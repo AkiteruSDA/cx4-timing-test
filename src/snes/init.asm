@@ -5,10 +5,10 @@
     rep #$18 	; Binary mode (decimal mode off), X/Y 16 bit
 
     ldx #$2000
-ClearWRAM:
+-
     stz $0000, x
     dex
-    bne ClearWRAM
+    bne -
     stz $0000, x
 
     ldx #$1FFF  ; set stack to $1FFF

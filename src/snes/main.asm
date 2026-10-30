@@ -14,7 +14,6 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
-    CX4Timed    db
     OverheadMC  dd
     NopMC       dd ; Nop test MC - overhead
     SubcycleMC  dd ; NopMC / 16
@@ -62,22 +61,29 @@ Start:
     plx
     plx
 
-    ; Check if platform implements CX4 timing at all
+    ; Check if NOP is 1 cycle before running tests
+    ; Tests timings are relative to NOP
     rep #$20
     lda NopMC + 2
-    bmi @zero ; Negative MCs, essentially means NOP is 0 cycles
-    bne @hasTiming
+    bne @fail ; Negative NopMC, NOP is 0 cycles
     lda NopMC
-    cmp #MinNopMC ; Below very small threshold, essentially means NOP is 0 cycles
-    bcs @hasTiming
-@zero
+    cmp #MinValidNopMC
+    bcc @fail ; NOP under 1 cycle or clock too fast
+    cmp #MaxValidNopMC + 1
+    bcs @fail ; NOP over 1 cycle or clock too slow
     sep #$20
-    stz CX4Timed ; Every test should show 0 cycles
     bra @checked
-@hasTiming
+@fail
     sep #$20
-    lda #1
-    sta CX4Timed
+    ldx #FailText
+    ldy #$01C2
+    jsr WriteText
+    ldx #NOPFailText
+    ldy #$0202
+    jsr WriteText
+    ldy #$0242
+    jsr WriteText
+    jmp TestsDone
 @checked
 
     ; Calculate a threshold for counting cycles in other tests
@@ -112,7 +118,7 @@ Start:
     jsr RunTestGroup
 
     ldx #TakenText
-    ldy #$0302
+    ldy #$02C2
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
@@ -120,13 +126,14 @@ Start:
     jsr RunTestGroup
 
     ldx #NotTakenText
-    ldy #$0402
+    ldy #$03C2
     jsr WriteText
     ldx #NotTakenSkipGroup
     jsr RunTestGroup
     ldx #NotTakenShortJumpGroup
     jsr RunTestGroup
 
+TestsDone:
     jsr SetupVRAM
 
     ; Load title text into WRAM buffer
@@ -136,11 +143,9 @@ Start:
     ldy #$C2 ; Move to next line for credit text
     jsr WriteText
 
-    ; Load assumption text into WRAM buffer
-    ldx #AssumeText ; Load assumption text addr into X for WriteText sub
+    ; Load WS text into WRAM buffer
+    ldx #WaitStatesText ; Load WS text addr into X for WriteText sub
     ldy #$142 ; Load destination offset into Y for WriteText sub
-    jsr WriteText
-    ldy #$182 ; Move to next line for wait states text
     jsr WriteText
 
     jsr DrawScreen

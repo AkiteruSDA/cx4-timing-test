@@ -1,4 +1,5 @@
 *.sfc
 *.obj
 *.bak
+*.sym
 wla*

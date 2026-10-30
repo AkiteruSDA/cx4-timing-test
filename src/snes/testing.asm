@@ -11,7 +11,7 @@
 .ENDST
 .DSTRUCT OneCycleGroup INSTANCEOF TestGroup VALUES
     text:   .dw OneCycleText
-    tile:   .dw $0202
+    tile:   .dw $01C2
     start:  .dw CX4OneCycleTests
     end:    .dw CX4OneCycleTestsEnd
     cycles: .db 1
@@ -21,7 +21,7 @@
 .ENDST
 .DSTRUCT BusReadGroup INSTANCEOF TestGroup VALUES
     text:   .dw BusReadText
-    tile:   .dw $0242
+    tile:   .dw $0202
     start:  .dw CX4BusReadTests
     end:    .dw CX4BusReadTestsEnd
     cycles: .db 5
@@ -31,7 +31,7 @@
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
-    tile:   .dw $0342
+    tile:   .dw $0302
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
     cycles: .db 2
@@ -41,7 +41,7 @@
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
-    tile:   .dw $0442
+    tile:   .dw $0402
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .db 1
@@ -51,7 +51,7 @@
 .ENDST
 .DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenShortJumpText
-    tile:   .dw $0382
+    tile:   .dw $0342
     start:  .dw CX4TakenShortJumpTests
     end:    .dw CX4TakenShortJumpTestsEnd
     cycles: .db 3
@@ -61,7 +61,7 @@
 .ENDST
 .DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenShortJumpText
-    tile:   .dw $0482
+    tile:   .dw $0442
     start:  .dw CX4NotTakenShortJumpTests
     end:    .dw CX4NotTakenShortJumpTestsEnd
     cycles: .db 1
@@ -71,7 +71,7 @@
 .ENDST
 .DSTRUCT FarJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw FarJumpText
-    tile:   .dw $0282
+    tile:   .dw $0242
     start:  .dw CX4FarJumpTests
     end:    .dw CX4FarJumpTestsEnd
     cycles: .db 3
@@ -196,8 +196,6 @@ TimeTestMin:
 ; Results
 ; A - 16th subcycle count
 CountCycles:
-    lda CX4Timed
-    beq @zero ; CX4 has no timing, so show 0
     lda #0
     pha ; Running cycle count
 @loop
@@ -224,9 +222,6 @@ CountCycles:
     bra @loop
 @done
     pla ; Pop final subcycle count
-    rts
-@zero
-    lda #0
     rts
 
 ; Run a group of tests

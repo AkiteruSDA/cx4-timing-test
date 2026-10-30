@@ -19,8 +19,10 @@ PassText:
     .db "Pass", 0
 FailText:
     .db "Fail ", 0
-AssumeText:
-    .db "Assumes NOP is 1 cycle", 0
+NOPFailText:
+    .db "NOP not 1 cycle", 0
+    .db "or CX4 clock not ~20 MHz", 0
+WaitStatesText:
     .db "Sets wait states to 4", 0
 OneCycleText:
     .db "1-cycle opcodes - ", 0
