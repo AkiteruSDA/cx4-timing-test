@@ -31,7 +31,7 @@
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
-    tile:   .dw $0302
+    tile:   .dw $0342
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
     cycles: .db 2
@@ -41,7 +41,7 @@
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
-    tile:   .dw $0402
+    tile:   .dw $0442
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .db 1
@@ -51,7 +51,7 @@
 .ENDST
 .DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenShortJumpText
-    tile:   .dw $0342
+    tile:   .dw $0382
     start:  .dw CX4TakenShortJumpTests
     end:    .dw CX4TakenShortJumpTestsEnd
     cycles: .db 3
@@ -61,7 +61,7 @@
 .ENDST
 .DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenShortJumpText
-    tile:   .dw $0442
+    tile:   .dw $0482
     start:  .dw CX4NotTakenShortJumpTests
     end:    .dw CX4NotTakenShortJumpTestsEnd
     cycles: .db 1
@@ -78,6 +78,16 @@
     extra:  .db 1 ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
     size:   .dw 1024
     instOffset: .dw 2 ; Offset for printing the correct opcode on fail
+.ENDST
+.DSTRUCT FarJSRRTSGroup INSTANCEOF TestGroup VALUES
+    text:   .dw FarJSRRTSText
+    tile:   .dw $0282
+    start:  .dw CX4FarJSRRTSTests
+    end:    .dw CX4FarJSRRTSTestsEnd
+    cycles: .db 6
+    extra:  .db 0
+    size:   .dw 1024
+    instOffset: .dw 0
 .ENDST
 
 ; Get master clocks for a given CX4 test, including overhead

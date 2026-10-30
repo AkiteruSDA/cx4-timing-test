@@ -65,6 +65,8 @@ CX4TestInst: ; Set label for the inst so we can print it on fail
     .dw $F060 ; swap a, r0 ; Decrement loop counter
     jmp ge, CX4PC(-) ; Loop again if carry is set (A was greater than or equal/GE to 0)
     halt ; Trigger IRQ since test is finished
++
+    rts
     .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize
 .ENDM
 
@@ -152,3 +154,8 @@ CX4BusReadTestsEnd:
     Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", "nop", CX4FarJumpTests
     Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1" ; Two pages for one test, since they jump back and forth
 CX4FarJumpTestsEnd:
+
+.redefine CX4HasUnitFiller, 0
+    Test 100, "jsr.f CX4PC(+)", "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4FarJSRRTSTests
+    Test 100, "jsr.f CX4PC(+)", "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1" ; + here is the rts after the halt
+CX4FarJSRRTSTestsEnd:

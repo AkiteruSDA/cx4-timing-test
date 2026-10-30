@@ -127,8 +127,11 @@ Start:
     ldx #FarJumpGroup
     jsr RunTestGroup
 
+    ldx #FarJSRRTSGroup
+    jsr RunTestGroup
+
     ldx #TakenText
-    ldy #$02C2
+    ldy #$0302
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
@@ -136,7 +139,7 @@ Start:
     jsr RunTestGroup
 
     ldx #NotTakenText
-    ldy #$03C2
+    ldy #$0402
     jsr WriteText
     ldx #NotTakenSkipGroup
     jsr RunTestGroup

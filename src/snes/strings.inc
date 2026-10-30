@@ -36,6 +36,8 @@ TakenShortJumpText:
     .db "Short JMP   (3) - ", 0
 FarJumpText:
     .db "Far JMP     (3) - ", 0
+FarJSRRTSText:
+    .db "Far JSR+RTS (6) - ", 0
 NotTakenText:
     .db "Not taken", 0
 NotTakenSkipText:
