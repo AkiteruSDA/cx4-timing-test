@@ -14,6 +14,7 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
+    CX4Timed    db
     OverheadMC  dd
     NopMC       dd ; Nop test MC - overhead
     SubcycleMC  dd ; NopMC / 16
@@ -60,6 +61,24 @@ Start:
     stx NopMC + 2
     plx
     plx
+
+    ; Check if platform implements CX4 timing at all
+    rep #$20
+    lda NopMC + 2
+    bmi @zero ; Negative MCs, essentially means NOP is 0 cycles
+    bne @hasTiming
+    lda NopMC
+    cmp #MinNopMC ; Below very small threshold, essentially means NOP is 0 cycles
+    bcs @hasTiming
+@zero
+    sep #$20
+    stz CX4Timed ; Every test should show 0 cycles
+    bra @checked
+@hasTiming
+    sep #$20
+    lda #1
+    sta CX4Timed
+@checked
 
     ; Calculate a threshold for counting cycles in other tests
     ; ThresholdMC = OverheadMC + (SubcycleMC / 2)

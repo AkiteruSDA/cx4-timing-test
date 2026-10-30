@@ -194,8 +194,10 @@ TimeTestMin:
 ; X - High word of test MC
 ; Y - Low word of test MC
 ; Results
-; A - Cycle count
+; A - 16th subcycle count
 CountCycles:
+    lda CX4Timed
+    beq @zero ; CX4 has no timing, so show 0
     lda #0
     pha ; Running cycle count
 @loop
@@ -222,6 +224,9 @@ CountCycles:
     bra @loop
 @done
     pla ; Pop final subcycle count
+    rts
+@zero
+    lda #0
     rts
 
 ; Run a group of tests
@@ -274,6 +279,9 @@ RunTestGroup:
     jsr CountCycles
     sec
     sbc $0A, s ; Remove extra cycles from helper insts
+    bcs @nonZero
+    lda.b #0 ; Count is below the cycles of the helper insts themselves, clamp to 0
+@nonZero
     cmp.b $05, s ; Expected cycle count on stack
     bne @fail
 

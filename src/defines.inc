@@ -1,6 +1,9 @@
 ; Constants
 .define MajorVersion "0"
 .define MinorVersion "01"
+; Arbitrary threshold for checking if NOP actually takes time
+; 1/8 of hypothetical NopMC based on master clock and CX4 clock
+.define MinNopMC 256 * 100 * 21477 / 20000 / 8
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap
