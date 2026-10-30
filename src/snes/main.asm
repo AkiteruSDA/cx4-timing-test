@@ -16,7 +16,8 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 .enum $0000
     OverheadMC  dd
     NopMC       dd ; Nop test MC - overhead
-    ThresholdMC dd ; OverheadMC + (NopMC / 2)
+    SubcycleMC  dd ; NopMC / 16
+    ThresholdMC dd ; OverheadMC + (SubcycleMC / 2)
 .ende
 
 .bank 0
@@ -61,13 +62,19 @@ Start:
     plx
 
     ; Calculate a threshold for counting cycles in other tests
-    ; ThresholdMC = OverheadMC + (NopMC / 2)
-    ; We run a test, get the total MCs for it including overhead, and subtract NopMC
+    ; ThresholdMC = OverheadMC + (SubcycleMC / 2)
+    ; We run a test, get the total MCs for it including overhead, and subtract SubcycleMC
     ; until our running MC is < ThresholdMC
-    ; The number of subtractions until that condition is the cycle count for the test
+    ; The number of subtractions until that condition is the 16th subcycle count for the test
     ldy NopMC
     ldx NopMC + 2
     jsr Half32
+    jsr Half32
+    jsr Half32
+    jsr Half32 ; NopMC / 16
+    sty SubcycleMC
+    stx SubcycleMC + 2
+    jsr Half32 ; 1/32 for rounding
     pei (OverheadMC + 2) ; pei pushes the 16-bit value located at the operand in parentheses
     pei (OverheadMC)
     jsr Add32

@@ -206,20 +206,22 @@ CountCycles:
     pla
     pla
     sep #$20
-    bcc @done ; Below threshold, cycle count found
-    pei (NopMC + 2)
-    pei (NopMC)
-    jsr Sub32 ; Remove NopMC master clocks from test
+    bcc @done ; Below threshold, subcycle count found
+    pei (SubcycleMC + 2)
+    pei (SubcycleMC)
+    jsr Sub32 ; Remove SubcycleMC master clocks from test
     rep #$20
     pla
     pla
     sep #$20
     lda $01, s
     inc a
+    beq @done ; Stop if count more than 255, should not reach this point
     sta $01, s ; Increment cycle count
+    bcc @done
     bra @loop
 @done
-    pla ; Pop final cycle count
+    pla ; Pop final subcycle count
     rts
 
 ; Run a group of tests
@@ -240,6 +242,10 @@ RunTestGroup:
     pha
     sep #$20
     lda.w TestGroup.extra, x
+    asl a
+    asl a
+    asl a
+    asl a ; Convert to subcycles
     pha
     rep #$20
     lda.w TestGroup.size, x
@@ -248,6 +254,10 @@ RunTestGroup:
     pha
     sep #$20
     lda.w TestGroup.cycles, x
+    asl a
+    asl a
+    asl a
+    asl a ; Convert to subcycles
     pha
     phy ; Push tile offset after WriteText to print result
     ldy.w TestGroup.start, x
@@ -314,10 +324,7 @@ RunTestGroup:
     ldx #SpaceText
     jsr WriteText
     lda $05, s ; Load failing cycle count from stack
-    jsr ByteToHexStr
-    tsx
-    inx
-    jsr WriteText
+    jsr WriteSubcycles
     pla
     plx
     plx

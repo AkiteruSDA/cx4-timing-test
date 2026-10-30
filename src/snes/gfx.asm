@@ -99,6 +99,36 @@ WriteText:
     inx ; Increment X again to chain strings next to each other in ROM
     rts
 
+; Write a 16ths subcycle count in decimal
+;
+; Params
+; A - Count in 16th subcycles
+; Y - Text destination offset in WRAM
+; Results
+; Y - Offset of tile after last tile written
+WriteSubcycles:
+    pha ; Save 16th subcycle count
+    rep #$20
+    and #$00F0 ; Whole cycles
+    lsr a
+    lsr a ; Offset into DigitText
+    clc
+    adc #DigitText
+    tax
+    sep #$20
+    jsr WriteText
+    pla ; Get 16th count again
+    rep #$20
+    and #$000F ; Subcycles (sans full cycles)
+    asl a
+    asl a ; Offset into SixteenthsText
+    clc
+    adc #SixteenthsText
+    tax
+    sep #$20
+    jsr WriteText
+    rts
+
 DrawScreen:
     ; Draw buffered text on the screen from WRAM using DMA
     ; Wait for vblank
