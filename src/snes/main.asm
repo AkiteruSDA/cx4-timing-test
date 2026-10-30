@@ -135,15 +135,19 @@ Start:
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
-    ldx #TakenShortJumpGroup
+    ldx #TakenJumpGroup
+    jsr RunTestGroup
+    ldx #TakenJSRRTSGroup
     jsr RunTestGroup
 
     ldx #NotTakenText
-    ldy #$0402
+    ldy #$0442
     jsr WriteText
     ldx #NotTakenSkipGroup
     jsr RunTestGroup
-    ldx #NotTakenShortJumpGroup
+    ldx #NotTakenJumpGroup
+    jsr RunTestGroup
+    ldx #NotTakenJSRGroup
     jsr RunTestGroup
 
 TestsDone:

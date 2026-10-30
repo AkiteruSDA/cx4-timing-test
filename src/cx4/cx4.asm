@@ -120,16 +120,16 @@ CX4OneCycleTestsEnd:
 
 ; ((CADDR + 2) & $1FF) / 2 is the CX4 PC for the next jump
 ; Each jump just jumps to the next one
-    Test 100, "jmp ((CADDR + 2) & $1FF) / 2", "nop", CX4TakenShortJumpTests
+    Test 100, "jmp ((CADDR + 2) & $1FF) / 2", "nop", CX4TakenJumpTests
     Test 100, "jmp eq, ((CADDR + 2) & $1FF) / 2", "cmp a, $01"
     Test 100, "jmp ge, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
     Test 100, "jmp mi, ((CADDR + 2) & $1FF) / 2", "cmp a, $02"
-CX4TakenShortJumpTestsEnd:
+CX4TakenJumpTestsEnd:
 
-    Test 100, "jmp eq, ((CADDR + 2) & $1FF) / 2", "cmp a, $00", CX4NotTakenShortJumpTests
+    Test 100, "jmp eq, ((CADDR + 2) & $1FF) / 2", "cmp a, $00", CX4NotTakenJumpTests
     Test 100, "jmp ge, ((CADDR + 2) & $1FF) / 2", "cmp a, $02"
     Test 100, "jmp mi, ((CADDR + 2) & $1FF) / 2", "cmp a, $00"
-CX4NotTakenShortJumpTestsEnd:
+CX4NotTakenJumpTestsEnd:
 
     Test 100, "skipeq", "cmp a, $00", CX4NotTakenSkipTests
     Test 100, "skipge", "cmp a, $02"
@@ -159,3 +159,13 @@ CX4FarJumpTestsEnd:
     Test 100, "jsr.f CX4PC(+)", "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4FarJSRRTSTests
     Test 100, "jsr.f CX4PC(+)", "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1" ; + here is the rts after the halt
 CX4FarJSRRTSTestsEnd:
+
+.redefine CX4ProgramSize, 256
+    Test 100, "jsr CX4PC(+)", "nop", CX4TakenJSRRTSTests
+    Test 100, "jsr ge, CX4PC(+)", "cmp a, $00"
+    Test 100, "jsr mi, CX4PC(+)", "cmp a, $02"
+CX4TakenJSRRTSTestsEnd:
+
+    Test 100, "jsr ge, CX4PC(+)", "cmp a, $02", CX4NotTakenJSRTests
+    Test 100, "jsr mi, CX4PC(+)", "cmp a, $00"
+CX4NotTakenJSRTestsEnd:

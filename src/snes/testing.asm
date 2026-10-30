@@ -41,7 +41,7 @@
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
-    tile:   .dw $0442
+    tile:   .dw $0482
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .db 1
@@ -49,21 +49,41 @@
     size:   .dw 256
     instOffset: .dw 0
 .ENDST
-.DSTRUCT TakenShortJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw TakenShortJumpText
+.DSTRUCT TakenJSRRTSGroup INSTANCEOF TestGroup VALUES
+    text:   .dw TakenJSRRTSText
+    tile:   .dw $03C2
+    start:  .dw CX4TakenJSRRTSTests
+    end:    .dw CX4TakenJSRRTSTestsEnd
+    cycles: .db 6
+    extra:  .db 0
+    size:   .dw 256
+    instOffset: .dw 0
+.ENDST
+.DSTRUCT NotTakenJSRGroup INSTANCEOF TestGroup VALUES
+    text:   .dw NotTakenJSRText
+    tile:   .dw $0502
+    start:  .dw CX4NotTakenJSRTests
+    end:    .dw CX4NotTakenJSRTestsEnd
+    cycles: .db 1
+    extra:  .db 0
+    size:   .dw 256
+    instOffset: .dw 0
+.ENDST
+.DSTRUCT TakenJumpGroup INSTANCEOF TestGroup VALUES
+    text:   .dw TakenJumpText
     tile:   .dw $0382
-    start:  .dw CX4TakenShortJumpTests
-    end:    .dw CX4TakenShortJumpTestsEnd
+    start:  .dw CX4TakenJumpTests
+    end:    .dw CX4TakenJumpTestsEnd
     cycles: .db 3
     extra:  .db 0
     size:   .dw 256
     instOffset: .dw 0
 .ENDST
-.DSTRUCT NotTakenShortJumpGroup INSTANCEOF TestGroup VALUES
-    text:   .dw NotTakenShortJumpText
-    tile:   .dw $0482
-    start:  .dw CX4NotTakenShortJumpTests
-    end:    .dw CX4NotTakenShortJumpTestsEnd
+.DSTRUCT NotTakenJumpGroup INSTANCEOF TestGroup VALUES
+    text:   .dw NotTakenJumpText
+    tile:   .dw $04C2
+    start:  .dw CX4NotTakenJumpTests
+    end:    .dw CX4NotTakenJumpTestsEnd
     cycles: .db 1
     extra:  .db 0
     size:   .dw 256
