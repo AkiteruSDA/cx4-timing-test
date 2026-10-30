@@ -14,7 +14,7 @@
     LOROM
 
     CARTRIDGETYPE $F3             ; $Fx = Custom coprocessor
-    ROMSIZE $40                   ; $40 = 16 Mbits
+    ROMSIZE $0B                   ; $0B = 16 Mbits
     SRAMSIZE $00                  ; No SRAM
     COUNTRY $01                   ; $01 = U.S.  $00 = Japan  $02 = Australia, Europe, Oceania and Asia  $03 = Sweden  $04 = Finland  $05 = Denmark  $06 = France  $07 = Holland  $08 = Spain  $09 = Germany, Austria and Switzerland  $0A = Italy  $0B = Hong Kong and China  $0C = Indonesia  $0D = Korea
     LICENSEECODE $33              ; Signifies presence of expanded header
