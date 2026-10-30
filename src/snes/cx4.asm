@@ -37,9 +37,8 @@ CX4WRAMCode:
 CX4Preload:
     sei ; Disable interrupts when preloading since CX4 claims the bus (won't be able to run interrupt handlers)
     sta $7F48 ; Trigger preload
--   lda $7F5E ; Read CX4 status register
-    and #$40 ; Check if still running
-    bne - ; Loop until not running/preload complete
+-   bit $7F5E ; Read CX4 status register, check if still running
+    bvs - ; Loop until not running/preload complete
     cli ; Re-enable interrupts
     rtl
 
@@ -48,8 +47,7 @@ CX4Preload:
 ; A - CX4 PC to start execution from
 CX4Run:
     sta $7F4F ; Set CX4 PC from A and start execution
--   lda $7F5E ; Read CX4 status register
-    and #$40 ; Check if still running
-    bne - ; Loop until not running/preload complete
+-   bit $7F5E ; Read CX4 status register, check if still running
+    bvs - ; Loop until not running/preload complete
     rtl
 CX4WRAMCodeEnd:

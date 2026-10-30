@@ -23,6 +23,7 @@
 
 .define CX4ProgramAddr CX4ProgramsPage*512
 .define CX4ProgramSize 256
+.define CX4LoopShift 0
 
 .MACRO Test
     .IF CX4ProgramSize >= 512
@@ -36,7 +37,11 @@
     .ENDIF
 
     ; Basic loop for testing cycle counts
-    ld a, $FF ; Run each set of instructions 256 times
+    ld a, $FF
+    .IF CX4LoopShift > 0
+    shl a, CX4LoopShift
+    or a, (1 << CX4LoopShift) - 1
+    .ENDIF
     .dw $F060 ; swap a, r0 ; Store counter in R0 so that instruction can use A
     ; NOTE: WLA-DX apparently has no way to use $58 register in ld reg? It becomes an immediate
     .dw $6058 ; ld a, $58 ; $58 is a fixed register always containing #$008000
@@ -68,7 +73,10 @@ CX4TestInst: ; Set label for the inst so we can print it on fail
 ; CX4 programs start at $2000 in ROM ($10*512), or $A000 at runtime (ROM starts at $8000 at runtime)
 
     Test 0, "nop", "nop", CX4Overhead ; baseline loop overhead for all tests
-    Test 100, "nop", "nop", CX4Nop ; assuming nop is 1 cycle
+.redefine CX4LoopShift, 2
+    Test 0, "nop", "nop", CX4OverheadLong ; baseline loop overhead for NOP
+    Test 100, "nop", "nop", CX4NopLong
+.redefine CX4LoopShift, 0
 
     Test 100, "ld a, $12", "nop", CX4OneCycleTests
     Test 100, "ld a, r1"

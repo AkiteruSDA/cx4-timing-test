@@ -14,10 +14,11 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
-    OverheadMC  dd
-    NopMC       dd ; Nop test MC - overhead
-    SubcycleMC  dd ; NopMC / 16
-    ThresholdMC dd ; OverheadMC + (SubcycleMC / 2)
+    OverheadLongMC  dd
+    OverheadMC      dd
+    NopMC           dd ; (Measured NOP - OverheadLongMC) / 4
+    SubcycleMC      dd ; NopMC / 16
+    ThresholdMC     dd ; OverheadMC + (SubcycleMC / 2)
 .ende
 
 .bank 0
@@ -47,15 +48,24 @@ Start:
     jsr TimeTestMin
     sty OverheadMC
     stx OverheadMC + 2
+
+    ; Get master clocks for NOP loop overhead
+    ldx #CX4OverheadLong
+    ldy #256
+    jsr TimeTestMin
+    sty OverheadLongMC
+    stx OverheadLongMC + 2
     phx
     phy
 
     ; Get master clocks for NOP test minus overhead
     ; This is used to represent a single cycle but in master clocks
-    ldx #CX4Nop
+    ldx #CX4NopLong
     ldy #256
     jsr TimeTestMin
     jsr Sub32
+    jsr Half32
+    jsr Half32 ; NOP is run four times more than tests to reduce error
     sty NopMC
     stx NopMC + 2
     plx
