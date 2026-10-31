@@ -70,6 +70,21 @@ CX4TestInst: ; Set label for the inst so we can print it on fail
     .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize
 .ENDM
 
+.MACRO CacheTest
+    .IF CX4ProgramSize >= 512
+    .redefine CX4ProgramAddr, (CX4ProgramAddr + 511) & $FFFE00
+    .ENDIF
+.org CX4ProgramAddr
+    ; Optional label for starting groups of tests
+    ; Need to be after .org
+    .IF NARGS > 1
+\2:
+    .ENDIF
+    Repeat 50, \1
+    halt
+    .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize
+.ENDM
+
 .bank 0
 
 ; CX4 programs start at $2000 in ROM ($10*512), or $A000 at runtime (ROM starts at $8000 at runtime)
@@ -169,3 +184,15 @@ CX4TakenJSRRTSTestsEnd:
     Test 100, "jsr ge, CX4PC(+)", "cmp a, $02", CX4NotTakenJSRTests
     Test 100, "jsr mi, CX4PC(+)", "cmp a, $00"
 CX4NotTakenJSRTestsEnd:
+
+.redefine CX4HasUnitFiller, 2
+.redefine CX4ProgramSize, 512
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) + 2", CX4CacheLoadTest
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
+CX4CacheLoadTestEnd:
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1" ; This is only cached at runtime, so it can pass the end label
+
+.redefine CX4ProgramAddr, (CX4ProgramAddr + 1023) & $FFFC00 ; Tests with 2 pages need to be aligned to 1024 for the ld p formula
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4CacheLoadOverhead
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
+CX4CacheLoadOverheadEnd:

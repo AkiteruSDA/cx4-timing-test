@@ -8,6 +8,7 @@
     extra  db
     size   dw
     instOffset dw
+    threshold dw
 .ENDST
 .DSTRUCT OneCycleGroup INSTANCEOF TestGroup VALUES
     text:   .dw OneCycleText
@@ -18,6 +19,7 @@
     extra:  .db 0
     size:   .dw 256
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT BusReadGroup INSTANCEOF TestGroup VALUES
     text:   .dw BusReadText
@@ -28,66 +30,73 @@
     extra:  .db 0
     size:   .dw 512
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
-    tile:   .dw $0342
+    tile:   .dw $0382
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
     cycles: .db 2
     extra:  .db 0
     size:   .dw 512
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
-    tile:   .dw $0482
+    tile:   .dw $04C2
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .db 1
     extra:  .db 0
     size:   .dw 256
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT TakenJSRRTSGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJSRRTSText
-    tile:   .dw $03C2
+    tile:   .dw $0402
     start:  .dw CX4TakenJSRRTSTests
     end:    .dw CX4TakenJSRRTSTestsEnd
     cycles: .db 6
     extra:  .db 0
     size:   .dw 256
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT NotTakenJSRGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJSRText
-    tile:   .dw $0502
+    tile:   .dw $0542
     start:  .dw CX4NotTakenJSRTests
     end:    .dw CX4NotTakenJSRTestsEnd
     cycles: .db 1
     extra:  .db 0
     size:   .dw 256
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT TakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
-    tile:   .dw $0382
+    tile:   .dw $03C2
     start:  .dw CX4TakenJumpTests
     end:    .dw CX4TakenJumpTestsEnd
     cycles: .db 3
     extra:  .db 0
     size:   .dw 256
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT NotTakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJumpText
-    tile:   .dw $04C2
+    tile:   .dw $0502
     start:  .dw CX4NotTakenJumpTests
     end:    .dw CX4NotTakenJumpTestsEnd
     cycles: .db 1
     extra:  .db 0
     size:   .dw 256
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT FarJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw FarJumpText
@@ -98,6 +107,7 @@
     extra:  .db 1 ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
     size:   .dw 1024
     instOffset: .dw 2 ; Offset for printing the correct opcode on fail
+    threshold: .dw ThresholdMC
 .ENDST
 .DSTRUCT FarJSRRTSGroup INSTANCEOF TestGroup VALUES
     text:   .dw FarJSRRTSText
@@ -108,6 +118,18 @@
     extra:  .db 0
     size:   .dw 1024
     instOffset: .dw 0
+    threshold: .dw ThresholdMC
+.ENDST
+.DSTRUCT CacheLoadGroup INSTANCEOF TestGroup VALUES
+    text:   .dw CacheLoadText
+    tile:   .dw $02C2
+    start:  .dw CX4CacheLoadTest
+    end:    .dw CX4CacheLoadTestEnd
+    cycles: .db 5
+    extra:  .db 0
+    size:   .dw 1024
+    instOffset: .dw 0
+    threshold: .dw ThresholdCacheMC
 .ENDST
 
 ; Get master clocks for a given CX4 test, including overhead
@@ -221,6 +243,8 @@ TimeTestMin:
 ; Count CX4 cycles in a test result
 ;
 ; Params
+; Stack offset $05 - high word of threshold MC
+; Stack offset $03 - low word of threshold MC
 ; X - High word of test MC
 ; Y - Low word of test MC
 ; Results
@@ -229,8 +253,12 @@ CountCycles:
     lda #0
     pha ; Running cycle count
 @loop
-    pei (ThresholdMC + 2)
-    pei (ThresholdMC)
+    rep #$20
+    lda $06, s ; Stack offset $05 on call is now $06 due to prev push
+    pha
+    lda $06, s ; Stack offset $03 on call is now $06 due to prev pushes
+    pha
+    sep #$20
     jsr Cmp32 ; Check if running MC from test >= threshold
     rep #$20
     pla
@@ -259,6 +287,10 @@ CountCycles:
 ; Params
 ; X - Test table pointer
 RunTestGroup:
+    rep #$20
+    lda.w TestGroup.threshold, x
+    pha
+    sep #$20
     phx ; Save the table pointer
     ldy.w TestGroup.tile, x
     rep #$20
@@ -297,11 +329,20 @@ RunTestGroup:
     tya
 @testLoop
     ; Run the test
+    tay
+    lda $0D, s ; Address of calculated threshold MC
     tax
-    lda $08, s ; Load test size
+    lda.w $0002, x
+    pha ; Push high word of threshold MC for CountCycles
+    lda.w $0000, x
+    pha ; Push low word of threshold MC for CountCycles
+    tyx
+    lda $0C, s ; Load test size
     tay
     jsr TimeTest
     jsr CountCycles
+    plx
+    plx ; Pop threshold MC
     sec
     sbc $0A, s ; Remove extra cycles from helper insts
     bcs @nonZero
@@ -328,6 +369,7 @@ RunTestGroup:
     sep #$20
     pla
     pla
+    plx
     plx
     plx
     plx
@@ -364,6 +406,7 @@ RunTestGroup:
     sep #$20
     pla
     pla
+    plx
     plx
     plx
     plx

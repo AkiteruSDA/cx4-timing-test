@@ -14,11 +14,13 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
-    OverheadLongMC  dd
-    OverheadMC      dd
-    NopMC           dd ; (Measured NOP - OverheadLongMC) / 4
-    SubcycleMC      dd ; NopMC / 16
-    ThresholdMC     dd ; OverheadMC + (SubcycleMC / 2)
+    OverheadLongMC   dd
+    OverheadMC       dd
+    OverheadCacheMC  dd
+    NopMC            dd ; (Measured NOP - OverheadLongMC) / 4
+    SubcycleMC       dd ; NopMC / 16
+    ThresholdMC      dd ; OverheadMC + (SubcycleMC / 2)
+    ThresholdCacheMC dd ; OverheadCacheMC + (SubcycleMC / 2)
 .ende
 
 .bank 0
@@ -48,6 +50,13 @@ Start:
     jsr TimeTestMin
     sty OverheadMC
     stx OverheadMC + 2
+
+    ; Get master clocks for cache load overhead
+    ldx #CX4CacheLoadOverhead
+    ldy #1024
+    jsr TimeTestMin
+    sty OverheadCacheMC
+    stx OverheadCacheMC + 2
 
     ; Get master clocks for NOP loop overhead
     ldx #CX4OverheadLong
@@ -118,20 +127,31 @@ Start:
     plx
     plx
 
+    ; Calculate threshold for cache load test
+    ldy SubcycleMC
+    ldx SubcycleMC + 2 ; Use the same subcycle count from NopMC since 25600 NOPs maps to 25600 bytes written to cache
+    jsr Half32 ; 1/32 for rounding
+    pei (OverheadCacheMC + 2) ; pei pushes the 16-bit value located at the operand in parentheses
+    pei (OverheadCacheMC)
+    jsr Add32
+    sty ThresholdCacheMC
+    stx ThresholdCacheMC + 2
+    plx
+    plx
+
     ldx #OneCycleGroup
     jsr RunTestGroup
-
     ldx #BusReadGroup
     jsr RunTestGroup
-
     ldx #FarJumpGroup
     jsr RunTestGroup
-
     ldx #FarJSRRTSGroup
+    jsr RunTestGroup
+    ldx #CacheLoadGroup
     jsr RunTestGroup
 
     ldx #TakenText
-    ldy #$0302
+    ldy #$0342
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
@@ -141,7 +161,7 @@ Start:
     jsr RunTestGroup
 
     ldx #NotTakenText
-    ldy #$0442
+    ldy #$0482
     jsr WriteText
     ldx #NotTakenSkipGroup
     jsr RunTestGroup
