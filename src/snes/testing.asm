@@ -34,7 +34,7 @@
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
-    tile:   .dw $0382
+    tile:   .dw $0402
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
     cycles: .db 2
@@ -45,7 +45,7 @@
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
-    tile:   .dw $04C2
+    tile:   .dw $0542
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .db 1
@@ -56,7 +56,7 @@
 .ENDST
 .DSTRUCT TakenJSRRTSGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJSRRTSText
-    tile:   .dw $0402
+    tile:   .dw $0482
     start:  .dw CX4TakenJSRRTSTests
     end:    .dw CX4TakenJSRRTSTestsEnd
     cycles: .db 6
@@ -67,7 +67,7 @@
 .ENDST
 .DSTRUCT NotTakenJSRGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJSRText
-    tile:   .dw $0542
+    tile:   .dw $05C2
     start:  .dw CX4NotTakenJSRTests
     end:    .dw CX4NotTakenJSRTestsEnd
     cycles: .db 1
@@ -78,7 +78,7 @@
 .ENDST
 .DSTRUCT TakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
-    tile:   .dw $03C2
+    tile:   .dw $0442
     start:  .dw CX4TakenJumpTests
     end:    .dw CX4TakenJumpTestsEnd
     cycles: .db 3
@@ -89,7 +89,7 @@
 .ENDST
 .DSTRUCT NotTakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJumpText
-    tile:   .dw $0502
+    tile:   .dw $0582
     start:  .dw CX4NotTakenJumpTests
     end:    .dw CX4NotTakenJumpTestsEnd
     cycles: .db 1
@@ -120,16 +120,43 @@
     instOffset: .dw 0
     threshold: .dw ThresholdMC
 .ENDST
-.DSTRUCT CacheLoadGroup INSTANCEOF TestGroup VALUES
-    text:   .dw CacheLoadText
+.DSTRUCT CacheMissGroup INSTANCEOF TestGroup VALUES
+    text:   .dw CacheMissText
     tile:   .dw $02C2
-    start:  .dw CX4CacheLoadTest
-    end:    .dw CX4CacheLoadTestEnd
+    start:  .dw CX4CacheMissTest
+    end:    .dw CX4CacheMissTestEnd
     cycles: .db 5
     extra:  .db 0
     size:   .dw 1024
     instOffset: .dw 0
     threshold: .dw ThresholdCacheMC
+.ENDST
+
+; Transfer test group structs
+; Long transfer MC - short transfer MC = MC for 25600 bytes transferred
+.STRUCT TransferTest
+    text     dw
+    tile     dw
+    shortReg dw
+    shortLen dw
+    longReg  dw
+    longLen  dw
+.ENDST
+.DSTRUCT DMATest INSTANCEOF TransferTest VALUES
+    text:     .dw DMAText
+    tile:     .dw $0302
+    shortReg: .dw $7F47
+    shortLen: .dw 256
+    longReg:  .dw $7F47
+    longLen:  .dw 2816
+.ENDST
+.DSTRUCT PreloadTest INSTANCEOF TransferTest VALUES
+    text:     .dw PreloadText
+    tile:     .dw $0342
+    shortReg: .dw $7F48
+    shortLen: .dw 0 ; Preload is always 512 bytes
+    longReg:  .dw $7F47
+    longLen:  .dw 3072
 .ENDST
 
 ; Get master clocks for a given CX4 test, including overhead
@@ -410,4 +437,103 @@ RunTestGroup:
     plx
     plx
     plx
+    rts
+
+; Get master clocks for 10 CX4 DMAs or preloads
+;
+; Params
+; Y - Register to write ($7F47 for DMA, $7F48 for preload)
+; Results (32-bit)
+; X - High word of master clocks
+; Y - Low word of master clocks
+TimeTransfer:
+    phy ; Save register, GetCurrMasterClocks overwrites Y
+    jsr GetCurrMasterClocks
+    phx
+    phy
+    rep #$20
+    lda $05, s ; Get register
+    tay
+    sep #$20
+    ldx #0
+@loop
+    jsl WRAMTransfer
+    inx
+    inx ; 2 increments since X is also offset into dither table in WRAMTransfer
+    cpx #20
+    bne @loop
+    jsr GetCurrMasterClocks
+    jsr MasterClocksDelta
+    rep #$20
+    pla
+    pla
+    pla
+    sep #$20
+    rts
+
+; Run a transfer (DMA/preload) test
+;
+; Params
+; X - Test table pointer
+; Carry - Clear to skip test
+; Results
+; Carry - Set if test passed
+RunTransferTest:
+    phx ; Save the table pointer
+    ldy.w TransferTest.tile, x
+    rep #$20
+    lda.w TransferTest.text, x
+    tax
+    sep #$20
+    jsr WriteText
+    plx
+    bcc @skip
+    phy ; Push tile offset after WriteText to print result
+    phx
+
+    ldy.w TransferTest.shortLen, x
+    sty $7F43 ; Length of transfer in bytes
+    ldy.w TransferTest.shortReg, x
+    jsr TimeTransfer
+    phx
+    phy
+    rep #$20
+    lda $05, s ; Get table pointer
+    tax
+    sep #$20
+    ldy.w TransferTest.longLen, x
+    sty $7F43
+    ldy.w TransferTest.longReg, x
+    jsr TimeTransfer
+    jsr Sub32
+    rep #$20
+    pla
+    pla
+    pla
+    sep #$20
+
+    pei (ThresholdTransferMC + 2)
+    pei (ThresholdTransferMC)
+    jsr CountCycles
+    plx
+    plx
+    ply ; Tile offset
+    cmp.b #5 * 16 ; Transfers are 5 cycles per byte, so check for 5 * 16 subcycles
+    bne @fail
+    ldx #PassText
+    jsr WriteText
+    sec
+    rts
+@fail
+    pha
+    ldx #FailText
+    jsr WriteText
+    pla
+    jsr WriteSubcycles
+    clc
+    rts
+@skip
+    ldx #SkippedText
+    jsr WriteText
+    clc
     rts

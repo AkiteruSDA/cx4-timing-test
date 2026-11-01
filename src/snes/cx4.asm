@@ -50,4 +50,27 @@ CX4Run:
 -   bit $7F5E ; Read CX4 status register, check if still running
     bvs - ; Loop until not running/preload complete
     rtl
+
+; Start a DMA or cache preload to the CX4
+;
+; X - Table index * 2 to select delay for dither
+; Y - Register to write ($7F47 for DMA, $7F48 for preload)
+CX4Transfer:
+    sei
+    lda.b #0 ; DMA dest bank or preload cache page, always 0
+    sta.w $0000, y ; Start DMA/preload
+    jmp (WRAMDitherTable, x) ; Jump into NOPs based on X, removes bias on busy flag polling end
+CX4DitherNops:
+    .REPT 26
+    nop
+    .ENDR
+CX4DitherNopsEnd:
+-   bit $7F5E
+    bvs -
+    cli
+    rtl
+; Addresses to different points in the NOP sequence for dithering
+CX4DitherTable:
+    .dw WRAMDitherNopsEnd - 0, WRAMDitherNopsEnd - 12, WRAMDitherNopsEnd - 20, WRAMDitherNopsEnd - 5, WRAMDitherNopsEnd - 17
+    .dw WRAMDitherNopsEnd - 25, WRAMDitherNopsEnd - 10, WRAMDitherNopsEnd - 22, WRAMDitherNopsEnd - 3, WRAMDitherNopsEnd - 15
 CX4WRAMCodeEnd:

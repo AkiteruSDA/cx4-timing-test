@@ -187,12 +187,12 @@ CX4NotTakenJSRTestsEnd:
 
 .redefine CX4HasUnitFiller, 2
 .redefine CX4ProgramSize, 512
-    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) + 2", CX4CacheLoadTest
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) + 2", CX4CacheMissTest
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
-CX4CacheLoadTestEnd:
+CX4CacheMissTestEnd:
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1" ; This is only cached at runtime, so it can pass the end label
 
 .redefine CX4ProgramAddr, (CX4ProgramAddr + 1023) & $FFFC00 ; Tests with 2 pages need to be aligned to 1024 for the ld p formula
-    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4CacheLoadOverhead
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4CacheMissOverhead
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
-CX4CacheLoadOverheadEnd:
+CX4CacheMissOverheadEnd:

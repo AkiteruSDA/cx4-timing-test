@@ -12,5 +12,8 @@
 .define WRAMCode $0800 ; WRAM location for CX4 preload/run code
 .define WRAMPreload WRAMCode
 .define WRAMRun WRAMCode + (CX4Run - CX4WRAMCode)
+.define WRAMTransfer WRAMCode + (CX4Transfer - CX4WRAMCode)
+.define WRAMDitherTable WRAMCode + (CX4DitherTable - CX4WRAMCode)
+.define WRAMDitherNopsEnd WRAMCode + (CX4DitherNopsEnd - CX4WRAMCode)
 .define CX4ProgramsPage $10
 .define CX4ProgramsBase $8000 + CX4ProgramsPage*512

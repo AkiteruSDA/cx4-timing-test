@@ -48,6 +48,12 @@ NotTakenJumpText:
     .db "JMP         (1) - ", 0
 NotTakenJSRText:
     .db "JSR         (1) - ", 0
-CacheLoadText:
-    .db "Cache load  (5) - ", 0
+CacheMissText:
+    .db "Cache miss  (5) - ", 0
+DMAText:
+    .db "DMA         (5) - ", 0
+PreloadText:
+    .db "Preload     (5) - ", 0
+SkippedText:
+    .db "Skipped", 0
 .ends

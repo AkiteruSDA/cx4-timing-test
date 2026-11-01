@@ -14,13 +14,14 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
-    OverheadLongMC   dd
-    OverheadMC       dd
-    OverheadCacheMC  dd
-    NopMC            dd ; (Measured NOP - OverheadLongMC) / 4
-    SubcycleMC       dd ; NopMC / 16
-    ThresholdMC      dd ; OverheadMC + (SubcycleMC / 2)
-    ThresholdCacheMC dd ; OverheadCacheMC + (SubcycleMC / 2)
+    OverheadLongMC      dd ; Overheads are master clocks for CX4 loop code
+    OverheadMC          dd
+    OverheadCacheMC     dd
+    NopMC               dd ; (Measured NOP - OverheadLongMC) / 4
+    SubcycleMC          dd ; NopMC / 16
+    ThresholdMC         dd ; OverheadMC + (SubcycleMC / 2)
+    ThresholdCacheMC    dd ; OverheadCacheMC + (SubcycleMC / 2)
+    ThresholdTransferMC dd ; SubcycleMC / 2, no CX4 code is run for transfer tests so no loop overhead to add
 .ende
 
 .bank 0
@@ -51,8 +52,8 @@ Start:
     sty OverheadMC
     stx OverheadMC + 2
 
-    ; Get master clocks for cache load overhead
-    ldx #CX4CacheLoadOverhead
+    ; Get master clocks for cache miss overhead
+    ldx #CX4CacheMissOverhead
     ldy #1024
     jsr TimeTestMin
     sty OverheadCacheMC
@@ -119,6 +120,8 @@ Start:
     sty SubcycleMC
     stx SubcycleMC + 2
     jsr Half32 ; 1/32 for rounding
+    sty ThresholdTransferMC
+    stx ThresholdTransferMC + 2
     pei (OverheadMC + 2) ; pei pushes the 16-bit value located at the operand in parentheses
     pei (OverheadMC)
     jsr Add32
@@ -147,11 +150,27 @@ Start:
     jsr RunTestGroup
     ldx #FarJSRRTSGroup
     jsr RunTestGroup
-    ldx #CacheLoadGroup
+    ldx #CacheMissGroup
     jsr RunTestGroup
 
+    ldx #CX4ProgramsBase
+    stx $7F40
+    stz $7F42 ; Set DMA source
+    ldx #$6000
+    stx $7F45 ; Set DMA dest
+    ldx #0
+    stx $7F4D ; Set cache page for preload
+    lda #$03
+    sta $7F4C ; Lock both cache pages, preload should still happen
+    sec ; Set carry to run DMA test
+    ldx #DMATest
+    jsr RunTransferTest
+    ldx #PreloadTest
+    jsr RunTransferTest ; Preload test skipped if DMA test failed since it's timed against DMA
+    stz $7F4C ; Unlock both cache pages
+
     ldx #TakenText
-    ldy #$0342
+    ldy #$03C2
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
@@ -161,7 +180,7 @@ Start:
     jsr RunTestGroup
 
     ldx #NotTakenText
-    ldy #$0482
+    ldy #$0502
     jsr WriteText
     ldx #NotTakenSkipGroup
     jsr RunTestGroup

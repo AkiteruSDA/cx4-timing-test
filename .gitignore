@@ -2,4 +2,5 @@
 *.obj
 *.bak
 *.sym
+*.dram
 wla*
