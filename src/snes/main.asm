@@ -43,6 +43,31 @@ Start:
 
     jsr SetupWRAM
 
+    ; Check that CX4 sync is not delayed
+    ; Preload a halt and run+poll 1000 times, a poll count above 3 is a fail
+    ldx #(CX4Halt - CX4ProgramsBase) >> 9 ; CX4 halt page number
+    ldy #256
+    jsr DoPreload
+    lda #0
+    jsl WRAMRun ; Run once first so broken preload logic causing cache miss isn't detected as delayed sync
+    ldx #1000
+-
+    jsl WRAMRunCount
+    cpy #4
+    bcs @syncFail
+    dex
+    bne -
+    bra @synced
+@syncFail
+    ldx #FailText
+    ldy #$01C2
+    jsr WriteText
+    ldx #DelayedSyncText
+    ldy #$0202
+    jsr WriteText
+    jmp TestsDone
+@synced
+
     ; Get test overhead/comparison timings for tests
 
     ; Get master clocks for loop overhead

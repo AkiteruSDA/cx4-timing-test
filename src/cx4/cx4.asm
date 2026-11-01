@@ -196,3 +196,7 @@ CX4CacheMissTestEnd:
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4CacheMissOverhead
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
 CX4CacheMissOverheadEnd:
+
+.org CX4ProgramAddr
+CX4Halt:
+    halt

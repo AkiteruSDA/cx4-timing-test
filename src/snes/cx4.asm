@@ -33,6 +33,7 @@ DoPreload:
 CX4WRAMCode:
 ; Preload a page of CX4 code
 ;
+; Params
 ; A - The cache page to preload into
 CX4Preload:
     sei ; Disable interrupts when preloading since CX4 claims the bus (won't be able to run interrupt handlers)
@@ -44,6 +45,7 @@ CX4Preload:
 
 ; Run the CX4.
 ;
+; Params
 ; A - CX4 PC to start execution from
 CX4Run:
     sta $7F4F ; Set CX4 PC from A and start execution
@@ -51,8 +53,23 @@ CX4Run:
     bvs - ; Loop until not running/preload complete
     rtl
 
+; Run the CX4 and count status reads until it stops
+;
+; Params
+; A - CX4 PC to start execution from
+; Results
+; Y - Number of status reads
+CX4RunCount:
+    ldy #0
+    sta $7F4F
+-   iny
+    bit $7F5E
+    bvs -
+    rtl
+
 ; Start a DMA or cache preload to the CX4
 ;
+; Params
 ; X - Table index * 2 to select delay for dither
 ; Y - Register to write ($7F47 for DMA, $7F48 for preload)
 CX4Transfer:

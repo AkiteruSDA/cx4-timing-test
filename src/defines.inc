@@ -12,6 +12,7 @@
 .define WRAMCode $0800 ; WRAM location for CX4 preload/run code
 .define WRAMPreload WRAMCode
 .define WRAMRun WRAMCode + (CX4Run - CX4WRAMCode)
+.define WRAMRunCount WRAMCode + (CX4RunCount - CX4WRAMCode)
 .define WRAMTransfer WRAMCode + (CX4Transfer - CX4WRAMCode)
 .define WRAMDitherTable WRAMCode + (CX4DitherTable - CX4WRAMCode)
 .define WRAMDitherNopsEnd WRAMCode + (CX4DitherNopsEnd - CX4WRAMCode)
