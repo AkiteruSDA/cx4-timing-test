@@ -200,3 +200,7 @@ CX4CacheMissOverheadEnd:
 .org CX4ProgramAddr
 CX4Halt:
     halt
+
+.org CX4ProgramAddr + 512
+CX4PreloadHalt:
+    halt

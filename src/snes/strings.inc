@@ -21,6 +21,8 @@ FailText:
     .db "Fail ", 0
 DelayedSyncText:
     .db "Delayed sync", 0
+PreloadFailText:
+    .db "Preload doesn't load page", 0
 NOPFailText:
     .db "NOP not 1 cycle", 0
     .db "or CX4 clock not ~20 MHz", 0

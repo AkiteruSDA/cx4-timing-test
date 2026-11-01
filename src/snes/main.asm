@@ -57,16 +57,30 @@ Start:
     bcs @syncFail
     dex
     bne -
-    bra @synced
+
+    ; Check that preload loads the selected page
+    ; A poll count above 3 means the page was only loaded at runtime
+    ldx #(CX4PreloadHalt - CX4ProgramsBase) >> 9
+    ldy #256
+    jsr DoPreload
+    lda #0
+    jsl WRAMRunCount
+    cpy #4
+    bcc @preloaded
+    ldx #PreloadFailText
+    bra @startupFail
 @syncFail
+    ldx #DelayedSyncText
+@startupFail
+    phx
     ldx #FailText
     ldy #$01C2
     jsr WriteText
-    ldx #DelayedSyncText
+    plx
     ldy #$0202
     jsr WriteText
     jmp TestsDone
-@synced
+@preloaded
 
     ; Get test overhead/comparison timings for tests
 
