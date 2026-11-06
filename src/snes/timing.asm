@@ -1,5 +1,3 @@
-.INDEX 16 ; Tell WLA-DX that X and Y are 16-bit
-
 ; Convert H/V dot counts to master clocks
 ; MC = V * 1364 + H * 4
 ; +2 if H >= 324 and another +2 if H >= 328

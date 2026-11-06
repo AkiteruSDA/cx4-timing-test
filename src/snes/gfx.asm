@@ -75,6 +75,61 @@ SetupVRAM:
     sta $2122
     rts
 
+; Write one decimal digit for a place value
+; Subtract the place value from the initial value until the digit is found
+; Number of subtractions = digit to print
+;
+; Params
+; \1 - Place value to extract the digit for
+; A - Initial thousandths value (16-bit)
+; Y - Text destination offset in WRAM
+; Results
+; A - Remaining value (16-bit), reduced by the digit * place value
+; Y - Offset of tile after last tile written
+.MACRO WriteDigit
+    ldx #DigitText
+-
+    cmp #\1
+    bcc +
+    sbc #\1 ; Carry is already set from cmp
+    inx
+    inx ; Next digit string in digit table
+    bra -
++
+    pha ; Save remainder for next WriteDigit
+    jsr WriteText
+    rep #$20 ; WriteText leaves A 8-bit, set back to 16
+    pla
+.ENDM
+
+; Write a thousandths cycle count (x.xxx)
+;
+; Params
+; A - Cycle count in thousandths (16-bit)
+; Y - Text destination offset in WRAM
+; Results
+; Y - Offset of tile after last tile written
+WriteThousandths:
+    rep #$20
+    cmp #10000
+    bcc +
+    lda #9999 ; Clamp to 9.999, otherwise too wide
++
+    WriteDigit 1000
+    pha ; Save remainder for next WriteDigit
+    ldx #PeriodText
+    jsr WriteText
+    rep #$20 ; WriteText leaves A 8-bit, set back to 16
+    pla
+    WriteDigit 100
+    WriteDigit 10
+    asl a ; Get offset into digit table
+    clc
+    adc #DigitText
+    tax
+    jsr WriteText
+    rts
+
 ; Write text to the WRAM buffer using X as the source address in ROM and Y as the destination offset from #TextBuffer in WRAM
 ;
 ; Params
@@ -97,36 +152,6 @@ WriteText:
 @endChar:
     sep #$20 ; Set A back to 8-bit
     inx ; Increment X again to chain strings next to each other in ROM
-    rts
-
-; Write a 16ths subcycle count in decimal
-;
-; Params
-; A - Count in 16th subcycles
-; Y - Text destination offset in WRAM
-; Results
-; Y - Offset of tile after last tile written
-WriteSubcycles:
-    pha ; Save 16th subcycle count
-    rep #$20
-    and #$00F0 ; Whole cycles
-    lsr a
-    lsr a ; Offset into DigitText
-    clc
-    adc #DigitText
-    tax
-    sep #$20
-    jsr WriteText
-    pla ; Get 16th count again
-    rep #$20
-    and #$000F ; Subcycles (sans full cycles)
-    asl a
-    asl a ; Offset into SixteenthsText
-    clc
-    adc #SixteenthsText
-    tax
-    sep #$20
-    jsr WriteText
     rts
 
 DrawScreen:

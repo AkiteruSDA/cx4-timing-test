@@ -21,27 +21,6 @@ Sub32:
     sep #$20 ; Set A back to 8-bit
     rts
 
-; Compare two 32-bit numbers
-;
-; Params
-; X - High word of first operand
-; Y - Low word of first operand
-; Stack offset $05 - High word of second operand
-; Stack offset $03 - Low word of second operand
-; Results
-; Carry - Set if first >= second
-; Zero - Set if first == second
-Cmp32:
-    rep #$20 ; Set A to 16-bit for this calculation
-    txa
-    cmp $05, s ; High word of first - high word of second
-    bne @done ; High words are different, so done
-    tya
-    cmp $03, s ; Compare low words if high words are equal
-@done
-    sep #$20 ; Set A back to 8-bit
-    rts
-
 ; Add two 32-bit numbers
 ; X:Y = X:Y + ($05, s):($03, s)
 ;
@@ -82,4 +61,139 @@ Half32:
     ror a ; Carry goes into bit 15
     tay
     sep #$20 ; Set A back to 8-bit
+    rts
+
+; Multiply a 32-bit number by 2 (left shift)
+;
+; Params
+; X - High word of number
+; Y - Low word of number
+; Results
+; X - High word of result
+; Y - Low word of result
+Double32:
+    rep #$20 ; Set A to 16-bit for this calculation
+    tya
+    asl a ; Bit 15 goes into carry
+    tay
+    txa
+    rol a ; Carry goes into bit 0
+    tax
+    sep #$20 ; Set A back to 8-bit
+    rts
+
+; Divide two 32-bit numbers using shift and subtract algorithm
+; X:Y = X:Y / ($05, s):($03, s)
+;
+; Params
+; X - High word of dividend
+; Y - Low word of dividend
+; Stack offset $05 - High word of divisor
+; Stack offset $03 - Low word of divisor
+; Results
+; X - High word of quotient
+; Y - Low word of quotient
+Div32:
+    rep #$20 ; Make A 16-bit
+    phx ; Running dividend/quotient high
+    phy ; Running dividend/quotient low
+    lda #0 ; Remainder initially 0
+    pha ; Remainder high
+    pha ; Remainder low
+    ldx #32 ; One loop per bit
+
+    ; Stack offset $01 is remainder low
+    ; Stack offset $03 is remainder high
+    ; Stack offset $05 is dividend/quotient low
+    ; Stack offset $07 is dividend/quotient high
+    ; Stack offset $0B is divisor low
+    ; Stack offset $0D is divisor high
+
+@loop
+    ; Shift remainder and dividend left 1, top dividend bit goes into the remainder
+    lda $05, s
+    asl a
+    sta $05, s
+    lda $07, s
+    rol a
+    sta $07, s
+    lda $01, s
+    rol a
+    sta $01, s
+    lda $03, s
+    rol a
+    sta $03, s
+
+    lda $01, s
+    sec
+    sbc $0B, s
+    tay ; Low word of remainder - divisor, kept in case carry is set
+    lda $03, s
+    sbc $0D, s
+    bcc @next ; If carry clear, remainder < divisor, so quotient bit stays 0
+    ; remainder >= divisor, so subtract it from remainder and set quotient bit
+    sta $03, s
+    tya
+    sta $01, s
+    lda $05, s
+    ora #$0001
+    sta $05, s
+@next
+    dex
+    bne @loop
+
+    pla
+    pla ; No need for remainder
+    ply ; Load quotient low word as result
+    plx ; Load quotient high word as result
+    sep #$20
+    rts
+
+; Multiply a 32-bit number by 1000
+; X:Y = X:Y * 1024 - X:Y * 16 - X:Y * 8
+;
+; Params
+; X - High word of operand
+; Y - Low word of operand
+; Results
+; X - High word of result
+; Y - Low word of result
+Mult1000:
+    phx
+    phy ; Push initial X:Y
+    ; Calculate and push values to subtract
+    jsr Double32
+    jsr Double32
+    jsr Double32 ; X:Y * 8
+    phx
+    phy
+    jsr Double32 ; X:Y * 16
+    phx
+    phy
+    rep #$20 ; Loading 16-bit words for initial value from stack
+    lda $09, s
+    tay
+    lda $0B, s
+    tax ; Load initial X:Y
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    jsr Double32 ; X:Y * 1024
+    jsr Sub32 ; X:Y * 16 is on the stack in the correct position
+    rep #$20
+    pla
+    pla ; Drop X:Y * 16, move X:Y * 8 into correct stack position
+    jsr Sub32
+    rep #$20
+    pla
+    pla
+    pla
+    pla
+    sep #$20
     rts

@@ -1,3 +1,5 @@
+.INDEX 16
+
 .include "defines.inc"
 .include "header.inc"
 .include "snesheader.inc"
@@ -18,10 +20,7 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     OverheadMC          dd
     OverheadCacheMC     dd
     NopMC               dd ; (Measured NOP - OverheadLongMC) / 4
-    SubcycleMC          dd ; NopMC / 16
-    ThresholdMC         dd ; OverheadMC + (SubcycleMC / 2)
-    ThresholdCacheMC    dd ; OverheadCacheMC + (SubcycleMC / 2)
-    ThresholdTransferMC dd ; SubcycleMC / 2, no CX4 code is run for transfer tests so no loop overhead to add
+    HalfNopMC           dd ; NopMC / 2 for rounding
 .ende
 
 .bank 0
@@ -117,6 +116,9 @@ Start:
     jsr Half32 ; NOP is run four times more than tests to reduce error
     sty NopMC
     stx NopMC + 2
+    jsr Half32
+    sty HalfNopMC
+    stx HalfNopMC + 2
     plx
     plx
 
@@ -144,42 +146,6 @@ Start:
     jsr WriteText
     jmp TestsDone
 @checked
-
-    ; Calculate a threshold for counting cycles in other tests
-    ; ThresholdMC = OverheadMC + (SubcycleMC / 2)
-    ; We run a test, get the total MCs for it including overhead, and subtract SubcycleMC
-    ; until our running MC is < ThresholdMC
-    ; The number of subtractions until that condition is the 16th subcycle count for the test
-    ldy NopMC
-    ldx NopMC + 2
-    jsr Half32
-    jsr Half32
-    jsr Half32
-    jsr Half32 ; NopMC / 16
-    sty SubcycleMC
-    stx SubcycleMC + 2
-    jsr Half32 ; 1/32 for rounding
-    sty ThresholdTransferMC
-    stx ThresholdTransferMC + 2
-    pei (OverheadMC + 2) ; pei pushes the 16-bit value located at the operand in parentheses
-    pei (OverheadMC)
-    jsr Add32
-    sty ThresholdMC
-    stx ThresholdMC + 2
-    plx
-    plx
-
-    ; Calculate threshold for cache load test
-    ldy SubcycleMC
-    ldx SubcycleMC + 2 ; Use the same subcycle count from NopMC since 25600 NOPs maps to 25600 bytes written to cache
-    jsr Half32 ; 1/32 for rounding
-    pei (OverheadCacheMC + 2) ; pei pushes the 16-bit value located at the operand in parentheses
-    pei (OverheadCacheMC)
-    jsr Add32
-    sty ThresholdCacheMC
-    stx ThresholdCacheMC + 2
-    plx
-    plx
 
     ldx #OneCycleGroup
     jsr RunTestGroup

@@ -4,132 +4,132 @@
     tile   dw
     start  dw
     end    dw
-    cycles db
-    extra  db
+    cycles dw
+    extra  dw
     size   dw
     instOffset dw
-    threshold dw
+    overhead dw
 .ENDST
 .DSTRUCT OneCycleGroup INSTANCEOF TestGroup VALUES
     text:   .dw OneCycleText
     tile:   .dw $01C2
     start:  .dw CX4OneCycleTests
     end:    .dw CX4OneCycleTestsEnd
-    cycles: .db 1
-    extra:  .db 0
+    cycles: .dw 1000
+    extra:  .dw 0
     size:   .dw 256
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT BusReadGroup INSTANCEOF TestGroup VALUES
     text:   .dw BusReadText
     tile:   .dw $0202
     start:  .dw CX4BusReadTests
     end:    .dw CX4BusReadTestsEnd
-    cycles: .db 5
-    extra:  .db 0
+    cycles: .dw 5000
+    extra:  .dw 0
     size:   .dw 512
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
     tile:   .dw $0402
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
-    cycles: .db 2
-    extra:  .db 0
+    cycles: .dw 2000
+    extra:  .dw 0
     size:   .dw 512
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
     tile:   .dw $0542
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
-    cycles: .db 1
-    extra:  .db 0
+    cycles: .dw 1000
+    extra:  .dw 0
     size:   .dw 256
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT TakenJSRRTSGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJSRRTSText
     tile:   .dw $0482
     start:  .dw CX4TakenJSRRTSTests
     end:    .dw CX4TakenJSRRTSTestsEnd
-    cycles: .db 6
-    extra:  .db 0
+    cycles: .dw 6000
+    extra:  .dw 0
     size:   .dw 256
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT NotTakenJSRGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJSRText
     tile:   .dw $05C2
     start:  .dw CX4NotTakenJSRTests
     end:    .dw CX4NotTakenJSRTestsEnd
-    cycles: .db 1
-    extra:  .db 0
+    cycles: .dw 1000
+    extra:  .dw 0
     size:   .dw 256
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT TakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
     tile:   .dw $0442
     start:  .dw CX4TakenJumpTests
     end:    .dw CX4TakenJumpTestsEnd
-    cycles: .db 3
-    extra:  .db 0
+    cycles: .dw 3000
+    extra:  .dw 0
     size:   .dw 256
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT NotTakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJumpText
     tile:   .dw $0582
     start:  .dw CX4NotTakenJumpTests
     end:    .dw CX4NotTakenJumpTestsEnd
-    cycles: .db 1
-    extra:  .db 0
+    cycles: .dw 1000
+    extra:  .dw 0
     size:   .dw 256
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT FarJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw FarJumpText
     tile:   .dw $0242
     start:  .dw CX4FarJumpTests
     end:    .dw CX4FarJumpTestsEnd
-    cycles: .db 3
-    extra:  .db 1 ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
+    cycles: .dw 3000
+    extra:  .dw 1000 ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
     size:   .dw 1024
     instOffset: .dw 2 ; Offset for printing the correct opcode on fail
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT FarJSRRTSGroup INSTANCEOF TestGroup VALUES
     text:   .dw FarJSRRTSText
     tile:   .dw $0282
     start:  .dw CX4FarJSRRTSTests
     end:    .dw CX4FarJSRRTSTestsEnd
-    cycles: .db 6
-    extra:  .db 0
+    cycles: .dw 6000
+    extra:  .dw 0
     size:   .dw 1024
     instOffset: .dw 0
-    threshold: .dw ThresholdMC
+    overhead: .dw OverheadMC
 .ENDST
 .DSTRUCT CacheMissGroup INSTANCEOF TestGroup VALUES
     text:   .dw CacheMissText
     tile:   .dw $02C2
     start:  .dw CX4CacheMissTest
     end:    .dw CX4CacheMissTestEnd
-    cycles: .db 5
-    extra:  .db 0
+    cycles: .dw 5000
+    extra:  .dw 0
     size:   .dw 1024
     instOffset: .dw 0
-    threshold: .dw ThresholdCacheMC
+    overhead: .dw OverheadCacheMC
 .ENDST
 
 ; Transfer test group structs
@@ -267,46 +267,50 @@ TimeTestMin:
     sep #$20 ; A back to 8-bit
     rts
 
-; Count CX4 cycles in a test result
+; Count CX4 cycles for a test result in thousandths
 ;
 ; Params
-; Stack offset $05 - high word of threshold MC
-; Stack offset $03 - low word of threshold MC
+; Stack offset $05 - high word of CX4 overhead MC
+; Stack offset $03 - low word of CX4 overhead MC
 ; X - High word of test MC
 ; Y - Low word of test MC
 ; Results
-; A - 16th subcycle count
+; Y - Result in thousandths of cycles
 CountCycles:
-    lda #0
-    pha ; Running cycle count
-@loop
     rep #$20
-    lda $06, s ; Stack offset $05 on call is now $06 due to prev push
+    lda $05, s ; High word of CX4 overhead
     pha
-    lda $06, s ; Stack offset $03 on call is now $06 due to prev pushes
+    lda $05, s ; Low word of CX4 overhead
     pha
-    sep #$20
-    jsr Cmp32 ; Check if running MC from test >= threshold
+    jsr Sub32 ; Subtract CX4 overhead from test MC
+    rep #$20
+    pla
+    pla ; Overhead overhead
+    cpx #$8000
+    bcc @positive
+    ldy #0 ; Clamp negative result to 0 and finish
+    bra @done
+@positive
+    jsr Mult1000
+    pei (HalfNopMC + 2)
+    pei (HalfNopMC)
+    jsr Add32 ; Add HalfNopMC to round to nearest thousandth since Div32 drops remainder
     rep #$20
     pla
     pla
     sep #$20
-    bcc @done ; Below threshold, subcycle count found
-    pei (SubcycleMC + 2)
-    pei (SubcycleMC)
-    jsr Sub32 ; Remove SubcycleMC master clocks from test
+    pei (NopMC + 2)
+    pei (NopMC)
+    jsr Div32 ; ((measured MCs * 1000) + HalfNopMC) / NopMC = thousandths of cycles rounded up
     rep #$20
     pla
     pla
     sep #$20
-    lda $01, s
-    inc a
-    beq @done ; Stop if count more than 255, should not reach this point
-    sta $01, s ; Increment cycle count
-    bcc @done
-    bra @loop
+    cpx #0
+    beq @done
+    ldy #$FFFF ; Too large to display if high word is non-zero
 @done
-    pla ; Pop final subcycle count
+    sep #$20
     rts
 
 ; Run a group of tests
@@ -315,7 +319,7 @@ CountCycles:
 ; X - Test table pointer
 RunTestGroup:
     rep #$20
-    lda.w TestGroup.threshold, x
+    lda.w TestGroup.overhead, x
     pha
     sep #$20
     phx ; Save the table pointer
@@ -329,62 +333,59 @@ RunTestGroup:
     rep #$20
     lda.w TestGroup.instOffset, x
     pha
-    sep #$20
     lda.w TestGroup.extra, x
-    asl a
-    asl a
-    asl a
-    asl a ; Convert to subcycles
     pha
-    rep #$20
     lda.w TestGroup.size, x
     pha
     lda.w TestGroup.end, x
     pha
-    sep #$20
     lda.w TestGroup.cycles, x
-    asl a
-    asl a
-    asl a
-    asl a ; Convert to subcycles
     pha
     phy ; Push tile offset after WriteText to print result
     ldy.w TestGroup.start, x
     phy ; Running test addr
 
-    rep #$20
     tya
 @testLoop
     ; Run the test
     tay
-    lda $0D, s ; Address of calculated threshold MC
+    lda $0F, s ; Address of calculated overhead MC
     tax
     lda.w $0002, x
-    pha ; Push high word of threshold MC for CountCycles
+    pha ; Push high word of overhead MC for CountCycles
     lda.w $0000, x
-    pha ; Push low word of threshold MC for CountCycles
+    pha ; Push low word of overhead MC for CountCycles
     tyx
-    lda $0C, s ; Load test size
+    lda $0D, s ; Load test size
     tay
-    jsr TimeTest
+    jsr TimeTestMin
     jsr CountCycles
     plx
-    plx ; Pop threshold MC
+    plx ; Pop copy of overhead, result in Y
+    rep #$20
+    tya
     sec
-    sbc $0A, s ; Remove extra cycles from helper insts
-    bcs @nonZero
-    lda.b #0 ; Count is below the cycles of the helper insts themselves, clamp to 0
-@nonZero
-    cmp.b $05, s ; Expected cycle count on stack
-    bne @fail
-
+    sbc $0B, s ; Subtract extra thousandths
+    bcs +
+    lda #0 ; Clamp to 0 if negative
++
+    tay
+    sec
+    sbc $05, s ; Subtract expected thousandths
+    clc
+    adc #Tolerance
+    cmp #Tolerance * 2 + 1
+    bcc @inRange
+    tya
+    bra @fail
+@inRange
     ; Check if we're done with the tests in this set
     rep #$20
     pla
     clc
-    adc $06, s ; The size of each test program
+    adc $07, s ; The size of each test program
     pha
-    cmp $06, s ; Addr of last test
+    cmp $07, s ; Addr of last test
     bcc @testLoop
 
     ; Print the result
@@ -393,9 +394,8 @@ RunTestGroup:
     ply
     ldx #PassText
     jsr WriteText
-    sep #$20
-    pla
-    pla
+    plx
+    plx
     plx
     plx
     plx
@@ -408,7 +408,7 @@ RunTestGroup:
     rep #$20
     txa
     clc
-    adc $08, s ; Get offset for failing opcode
+    adc $0B, s ; Get offset for failing opcode
     tax
     sep #$20
     lda.w CX4TestInst - CX4Overhead + 1, x
@@ -425,14 +425,15 @@ RunTestGroup:
     jsr WriteText
     ldx #SpaceText
     jsr WriteText
+    rep #$20
     lda $05, s ; Load failing cycle count from stack
-    jsr WriteSubcycles
-    pla
+    jsr WriteThousandths
+    plx
     plx
     plx
     sep #$20
-    pla
-    pla
+    plx
+    plx
     plx
     plx
     plx
@@ -512,24 +513,32 @@ RunTransferTest:
     pla
     sep #$20
 
-    pei (ThresholdTransferMC + 2)
-    pei (ThresholdTransferMC)
+    pea 0
+    pea 0 ; No overhead because no CX4 code run
     jsr CountCycles
     plx
     plx
+    rep #$20
+    tya
     ply ; Tile offset
-    cmp.b #5 * 16 ; Transfers are 5 cycles per byte, so check for 5 * 16 subcycles
-    bne @fail
+    pha ; Save count for printing
+    sec
+    sbc #5000
+    clc
+    adc #Tolerance
+    cmp #Tolerance * 2 + 1
+    bcs @fail
+    pla ; Discard count, only printed on fail
     ldx #PassText
     jsr WriteText
     sec
     rts
 @fail
-    pha
     ldx #FailText
     jsr WriteText
+    rep #$20
     pla
-    jsr WriteSubcycles
+    jsr WriteThousandths
     clc
     rts
 @skip
