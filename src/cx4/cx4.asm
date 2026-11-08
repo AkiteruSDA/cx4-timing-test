@@ -80,6 +80,13 @@ CX4TestInst: ; Set label for the inst so we can print it on fail
     .IF NARGS > 1
 \2:
     .ENDIF
+
+    ; Padding to ensure overhead for the cache test isn't shorter than the longest dither
+    ld a, $50
+-
+    sub a, 1
+    jmp ge, CX4PC(-)
+
     Repeat 50, \1
     halt
     .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize

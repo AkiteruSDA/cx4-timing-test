@@ -62,7 +62,7 @@ CX4RunDither:
     sta $7F4F ; Set CX4 PC from A and start execution
     jmp (WRAMRunDitherTable, x)
 CX4RunDitherNops:
-    .REPT 26
+    .REPT (DitherOffsets - 1)
     nop
     .ENDR
 CX4RunDitherNopsEnd:
@@ -70,33 +70,9 @@ CX4RunDitherNopsEnd:
     bvs - ; Loop until not running/preload complete
     rtl
 CX4RunDitherTable:
-    .dw WRAMRunDitherNopsEnd - 0
-    .dw WRAMRunDitherNopsEnd - 1
-    .dw WRAMRunDitherNopsEnd - 2
-    .dw WRAMRunDitherNopsEnd - 3
-    .dw WRAMRunDitherNopsEnd - 4
-    .dw WRAMRunDitherNopsEnd - 5
-    .dw WRAMRunDitherNopsEnd - 6
-    .dw WRAMRunDitherNopsEnd - 7
-    .dw WRAMRunDitherNopsEnd - 8
-    .dw WRAMRunDitherNopsEnd - 9
-    .dw WRAMRunDitherNopsEnd - 10
-    .dw WRAMRunDitherNopsEnd - 11
-    .dw WRAMRunDitherNopsEnd - 12
-    .dw WRAMRunDitherNopsEnd - 13
-    .dw WRAMRunDitherNopsEnd - 14
-    .dw WRAMRunDitherNopsEnd - 15
-    .dw WRAMRunDitherNopsEnd - 16
-    .dw WRAMRunDitherNopsEnd - 17
-    .dw WRAMRunDitherNopsEnd - 18
-    .dw WRAMRunDitherNopsEnd - 19
-    .dw WRAMRunDitherNopsEnd - 20
-    .dw WRAMRunDitherNopsEnd - 21
-    .dw WRAMRunDitherNopsEnd - 22
-    .dw WRAMRunDitherNopsEnd - 23
-    .dw WRAMRunDitherNopsEnd - 24
-    .dw WRAMRunDitherNopsEnd - 25
-    .dw WRAMRunDitherNopsEnd - 26
+    .REPT DitherOffsets INDEX k
+    .dw WRAMRunDitherNopsEnd - k
+    .ENDR
 
 ; Run the CX4 and count status reads until it stops
 ;

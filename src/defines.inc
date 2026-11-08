@@ -7,6 +7,8 @@
 .define MinValidNopMC NominalNopMC * 995 / 1000
 .define MaxValidNopMC NominalNopMC * 1005 / 1000
 .define Tolerance 9 ; Pass/fail tolerance in thousandths of a cycle, inclusive
+.define DitherOffsets 27
+.define TestRuns DitherOffsets * 2
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap

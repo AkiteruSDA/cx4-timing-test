@@ -223,7 +223,7 @@ TimeTestMean:
     pha ; Sum low word, start at 0
     sep #$20
     phx
-    lda #54 ; Remaining runs, 2 sets of 27 for each dither offset
+    lda #TestRuns ; Remaining runs, 2 sets of DitherOffsets runs
     pha
 
     ; Stack offset $01 is remaining runs
@@ -241,9 +241,9 @@ TimeTestMean:
     sep #$20
     lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
     dec a
-    cmp #27
+    cmp #DitherOffsets
     bcc +
-    sbc #27 ; (remaining runs - 1) % 27 for dither table offset
+    sbc #DitherOffsets ; (remaining runs - 1) % DitherOffsets for dither table offset
 +
     asl a ; Multiply by 2 for dither table offset
     jsr TimeTest
@@ -277,12 +277,12 @@ TimeTestMean:
     tax
     lda #$0000
     pha
-    lda #27
+    lda #TestRuns / 2
     pha
-    jsr Add32 ; Add 27 (54 runs / 2) to round for Div32
+    jsr Add32 ; Add TestRuns / 2 to round for Div32
     rep #$20
-    pla ; Pull 27, leave high word of 0 for division
-    lda #54
+    pla ; Pull TestRuns / 2, leave high word of 0 for division
+    lda #TestRuns
     pha
     jsr Div32 ; Divide by number of runs to get mean
     rep #$20
