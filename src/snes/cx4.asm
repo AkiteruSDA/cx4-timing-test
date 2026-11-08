@@ -62,7 +62,7 @@ CX4RunDither:
     sta $7F4F ; Set CX4 PC from A and start execution
     jmp (WRAMRunDitherTable, x)
 CX4RunDitherNops:
-    .REPT (DitherOffsets - 1)
+    .REPT (PollOffsets - 1)
     nop
     .ENDR
 CX4RunDitherNopsEnd:
@@ -71,7 +71,7 @@ CX4RunDitherNopsEnd:
     lda $2137 ; Latch H/V to avoid measuring unnecessary cycles
     rtl
 CX4RunDitherTable:
-    .REPT DitherOffsets INDEX k
+    .REPT PollOffsets INDEX k
     .dw WRAMRunDitherNopsEnd - k
     .ENDR
 
@@ -100,3 +100,18 @@ CX4Transfer:
     sta.w $0000, y ; Start DMA/preload
     jmp (WRAMRunDitherTable, x) ; Busy flag polling and jsr happens after the dither shared with CX4RunDither
 CX4WRAMCodeEnd:
+
+; Wait until hblank and then jump to a known position in the scan NOPs
+; Used to dither start of timing instead of previous tests affecting later measurements
+CX4ScanSync:
+-   bit $4212
+    bvs -
+-   bit $4212
+    bvc - ; Wait until hblank
+    jmp (ScanPtr) ; Jump into nops
+CX4ScanNops:
+    .REPT ScanOffsets - 1
+    nop
+    .ENDR
+CX4ScanNopsEnd:
+    rtl

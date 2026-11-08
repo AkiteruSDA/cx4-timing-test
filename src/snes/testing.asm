@@ -186,6 +186,23 @@ TimeTest:
     sep #$20 ; A back to 8-bit
 
     jsr DoPreload
+
+    ; Wait for a stepped point in the scanline to start timing
+    rep #$20
+    lda #CX4ScanNopsEnd
+    sec
+    sbc ScanIdx
+    sta ScanPtr
+    lda ScanIdx
+    inc a
+    cmp #ScanOffsets
+    bcc +
+    lda #0
++
+    sta ScanIdx
+    sep #$20
+    jsl CX4ScanSync
+
     jsr GetCurrMasterClocks
     phx
     phy
@@ -218,12 +235,13 @@ TimeTest:
 TimeTestMean:
     phy ; Push test size to pass into TimeTest each loop
     rep #$20 ; Make A 16-bit for this calculation
+    stz ScanIdx ; Reset scanline dither index
     lda #$0000
     pha ; Sum high word, start at 0
     pha ; Sum low word, start at 0
     sep #$20
     phx
-    lda #TestRuns ; Remaining runs, 2 sets of DitherOffsets runs
+    lda #TestRuns ; Remaining runs, 2 sets of PollOffsets runs
     pha
 
     ; Stack offset $01 is remaining runs
@@ -242,9 +260,9 @@ TimeTestMean:
     lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
     dec a
 -
-    cmp #DitherOffsets
+    cmp #PollOffsets
     bcc +
-    sbc #DitherOffsets ; (remaining runs - 1) % DitherOffsets for dither table offset
+    sbc #PollOffsets ; (remaining runs - 1) % PollOffsets for dither table offset
     bra -
 +
     asl a ; Multiply by 2 for dither table offset
@@ -481,6 +499,23 @@ RunTestGroup:
 TimeTransfer:
     phx ; Save dither offset, GetCurrMasterClocks overwrites X
     phy ; Save register, GetCurrMasterClocks overwrites Y
+
+    ; Wait for a stepped point in the scanline to start timing
+    rep #$20
+    lda #CX4ScanNopsEnd
+    sec
+    sbc ScanIdx
+    sta ScanPtr
+    lda ScanIdx
+    inc a
+    cmp #ScanOffsets
+    bcc +
+    lda #0
++
+    sta ScanIdx
+    sep #$20
+    jsl CX4ScanSync
+
     jsr GetCurrMasterClocks
     phx
     phy
@@ -512,11 +547,12 @@ TimeTransfer:
 SumTransfers:
     phy ; Save the register to write to start transfer
     rep #$20 ; Make A 16-bit for this calculation
+    stz ScanIdx ; Reset scanline dither index
     lda #$0000
     pha ; Sum high word, start at 0
     pha ; Sum low word, start at 0
     sep #$20
-    lda #TransferTestRuns ; Remaining runs, 8 sets of DitherOffsets runs
+    lda #TransferTestRuns ; Remaining runs, 8 sets of PollOffsets runs
     pha
 
 @loop
@@ -527,9 +563,9 @@ SumTransfers:
     lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
     dec a
 -
-    cmp #DitherOffsets
+    cmp #PollOffsets
     bcc +
-    sbc #DitherOffsets ; (remaining runs - 1) % DitherOffsets for dither table offset
+    sbc #PollOffsets ; (remaining runs - 1) % PollOffsets for dither table offset
     bra -
 +
     asl a ; Multiply by 2 for dither table offset

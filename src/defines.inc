@@ -7,9 +7,13 @@
 .define MinValidNopMC NominalNopMC * 995 / 1000
 .define MaxValidNopMC NominalNopMC * 1005 / 1000
 .define Tolerance 9 ; Pass/fail tolerance in thousandths of a cycle, inclusive
-.define DitherOffsets 27
-.define TestRuns DitherOffsets * 4
+.define PollOffsets 27
+.define TestRuns PollOffsets * 4
 .define TransferTestRuns TestRuns * 2
+; SlowROM NOP is 14 MC, so start dither ranges from 0 to 96 * 14 = 1344 MC
+; A scanline has 1364 MC, so that pretty much covers it
+; 97 also shares no factor with 27 (PollOffsets), so no pair of offsets repeats
+.define ScanOffsets 97
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap
