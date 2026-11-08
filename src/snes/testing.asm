@@ -241,9 +241,11 @@ TimeTestMean:
     sep #$20
     lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
     dec a
+-
     cmp #DitherOffsets
     bcc +
     sbc #DitherOffsets ; (remaining runs - 1) % DitherOffsets for dither table offset
+    bra -
 +
     asl a ; Multiply by 2 for dither table offset
     jsr TimeTest
@@ -465,14 +467,16 @@ RunTestGroup:
     plx
     rts
 
-; Get master clocks for 10 CX4 DMAs or preloads
+; Get master clocks for a CX4 DMA or preload, including setup
 ;
 ; Params
+; X - Dither offset * 2 for CX4RunDither
 ; Y - Register to write ($7F47 for DMA, $7F48 for preload)
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
 TimeTransfer:
+    phx ; Save dither offset, GetCurrMasterClocks overwrites X
     phy ; Save register, GetCurrMasterClocks overwrites Y
     jsr GetCurrMasterClocks
     phx
@@ -480,21 +484,86 @@ TimeTransfer:
     rep #$20
     lda $05, s ; Get register
     tay
+    lda $07, s ; Get dither offset
+    tax
     sep #$20
-    ldx #0
-@loop
     jsl WRAMTransfer
-    inx
-    inx ; 2 increments since X is also offset into dither table in WRAMTransfer
-    cpx #20
-    bne @loop
+    cli
     jsr GetCurrMasterClocks
     jsr MasterClocksDelta
     rep #$20
     pla
     pla
     pla
+    pla
     sep #$20
+    rts
+
+; Run a transfer TestRuns times with dither and sum the master clocks
+;
+; Params
+; Y - Register to write ($7F47 for DMA, $7F48 for preload)
+; Results (32-bit)
+; X - High word of summed master clocks
+; Y - Low word of summed master clocks
+SumTransfers:
+    phy ; Save the register to write to start transfer
+    rep #$20 ; Make A 16-bit for this calculation
+    lda #$0000
+    pha ; Sum high word, start at 0
+    pha ; Sum low word, start at 0
+    sep #$20
+    lda #TestRuns ; Remaining runs, 2 sets of DitherOffsets runs
+    pha
+
+@loop
+    rep #$20
+    lda $06, s ; Load register to write to start transfer
+    tay
+    sep #$20
+    lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
+    dec a
+-
+    cmp #DitherOffsets
+    bcc +
+    sbc #DitherOffsets ; (remaining runs - 1) % DitherOffsets for dither table offset
+    bra -
++
+    asl a ; Multiply by 2 for dither table offset
+    rep #$20
+    and #$00FF
+    tax
+    sep #$20
+    jsr TimeTransfer
+
+    rep #$20
+    lda $04, s
+    pha
+    lda $04, s
+    pha ; Push high and low words of running sum for Add32
+    jsr Add32
+    rep #$20
+    pla
+    pla ; Discard pushes
+    txa
+    sta $04, s
+    tya
+    sta $02, s ; Replace running sum with new sum
+    sep #$20
+    lda $01, s
+    dec a
+    sta $01, s
+    bne @loop
+
+; Done timing
+    pla ; Pop runs left
+    rep #$20 ; 16-bit pops
+    pla ; Pop sum low word
+    tay
+    pla ; Pop sum high word
+    tax
+    pla ; Pop target register
+    sep #$20 ; A back to 8-bit
     rts
 
 ; Run a transfer (DMA/preload) test
@@ -520,7 +589,7 @@ RunTransferTest:
     ldy.w TransferTest.shortLen, x
     sty $7F43 ; Length of transfer in bytes
     ldy.w TransferTest.shortReg, x
-    jsr TimeTransfer
+    jsr SumTransfers
     phx
     phy
     rep #$20
@@ -530,13 +599,31 @@ RunTransferTest:
     ldy.w TransferTest.longLen, x
     sty $7F43
     ldy.w TransferTest.longReg, x
-    jsr TimeTransfer
+    jsr SumTransfers
     jsr Sub32
     rep #$20
     pla
     pla
     pla
     sep #$20
+
+    ; Scale the difference to 25600 bytes (10 / TestRuns) as expected by CountCycles
+    ; (difference * 1000 + TestRuns * 50) / (TestRuns * 100)
+    jsr Mult1000
+    rep #$20
+    lda #$0000
+    pha
+    lda #TestRuns * 50
+    pha
+    jsr Add32
+    rep #$20
+    pla
+    lda #TestRuns * 100
+    pha
+    jsr Div32
+    rep #$20
+    pla
+    pla
 
     pea 0
     pea 0 ; No overhead because no CX4 code run

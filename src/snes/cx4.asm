@@ -97,18 +97,5 @@ CX4Transfer:
     sei
     lda.b #0 ; DMA dest bank or preload cache page, always 0
     sta.w $0000, y ; Start DMA/preload
-    jmp (WRAMDitherTable, x) ; Jump into NOPs based on X, removes bias on busy flag polling end
-CX4DitherNops:
-    .REPT 26
-    nop
-    .ENDR
-CX4DitherNopsEnd:
--   bit $7F5E
-    bvs -
-    cli
-    rtl
-; Addresses to different points in the NOP sequence for dithering
-CX4DitherTable:
-    .dw WRAMDitherNopsEnd - 0, WRAMDitherNopsEnd - 12, WRAMDitherNopsEnd - 20, WRAMDitherNopsEnd - 5, WRAMDitherNopsEnd - 17
-    .dw WRAMDitherNopsEnd - 25, WRAMDitherNopsEnd - 10, WRAMDitherNopsEnd - 22, WRAMDitherNopsEnd - 3, WRAMDitherNopsEnd - 15
+    jmp (WRAMRunDitherTable, x) ; Busy flag polling and jsr happens after the dither shared with CX4RunDither
 CX4WRAMCodeEnd:

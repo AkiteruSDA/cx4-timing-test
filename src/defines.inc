@@ -8,7 +8,7 @@
 .define MaxValidNopMC NominalNopMC * 1005 / 1000
 .define Tolerance 9 ; Pass/fail tolerance in thousandths of a cycle, inclusive
 .define DitherOffsets 27
-.define TestRuns DitherOffsets * 2
+.define TestRuns DitherOffsets * 4
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap
@@ -20,7 +20,5 @@
 .define WRAMRunDitherNopsEnd WRAMCode + (CX4RunDitherNopsEnd - CX4WRAMCode)
 .define WRAMRunCount WRAMCode + (CX4RunCount - CX4WRAMCode)
 .define WRAMTransfer WRAMCode + (CX4Transfer - CX4WRAMCode)
-.define WRAMDitherTable WRAMCode + (CX4DitherTable - CX4WRAMCode)
-.define WRAMDitherNopsEnd WRAMCode + (CX4DitherNopsEnd - CX4WRAMCode)
 .define CX4ProgramsPage $10
 .define CX4ProgramsBase $8000 + CX4ProgramsPage*512
