@@ -364,6 +364,7 @@ CountCycles:
 ; X - Test table pointer
 RunTestGroup:
     rep #$20
+    stz WorstDev ; Reset deviation for current group
     lda.w TestGroup.overhead, x
     pha
     sep #$20
@@ -425,8 +426,21 @@ RunTestGroup:
     tya
     bra @fail
 @inRange
+    ; Track the current worst deviation and measured cycle count
+    tya ; Set A to measured cycle count
+    sec
+    sbc $05, s ; Subtract expected cycle count from measured cycle count to get deviation
+    bpl +
+    eor #$FFFF
+    inc a
++
+    cmp WorstDev
+    bcc +
+    sta WorstDev ; If this is a new worst deviation, store it
+    sty WorstCount ; And store the measured cycle count
++
+
     ; Check if we're done with the tests in this set
-    rep #$20
     pla
     clc
     adc $07, s ; The size of each test program
@@ -440,6 +454,9 @@ RunTestGroup:
     ply
     ldx #PassText
     jsr WriteText
+    rep #$20
+    lda WorstCount
+    jsr WriteThousandths
     jsr DrawScreen
     plx
     plx
@@ -473,12 +490,11 @@ RunTestGroup:
     ldx #SpaceText
     jsr WriteText
     rep #$20
-    lda $05, s ; Load failing cycle count from stack
+    pla
+    pla
+    pla ; Load cycle count from stack
     jsr WriteThousandths
     jsr DrawScreen
-    plx
-    plx
-    plx
     sep #$20
     plx
     plx
@@ -682,9 +698,11 @@ RunTransferTest:
     adc #Tolerance
     cmp #Tolerance * 2 + 1
     bcs @fail
-    pla ; Discard count, only printed on fail
     ldx #PassText
     jsr WriteText
+    rep #$20
+    pla ; Get cycle count
+    jsr WriteThousandths
     jsr DrawScreen
     sec
     rts
@@ -692,7 +710,7 @@ RunTransferTest:
     ldx #FailText
     jsr WriteText
     rep #$20
-    pla
+    pla ; Get cycle count
     jsr WriteThousandths
     jsr DrawScreen
     clc

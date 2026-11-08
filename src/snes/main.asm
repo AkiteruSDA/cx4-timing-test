@@ -23,6 +23,8 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     HalfNopMC       dd ; NopMC / 2 for rounding
     ScanIdx         dw ; Offset into the NOPs used to dither start of timing
     ScanPtr         dw ; Address of NOP used to dither start of timing
+    WorstDev        dw ; Worst deviation in the current test group
+    WorstCount      dw ; The cycle count that had it
 .ende
 
 .bank 0

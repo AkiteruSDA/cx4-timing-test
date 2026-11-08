@@ -11,7 +11,7 @@ DigitText:
 PeriodText:
     .db ".", 0
 PassText:
-    .db "Pass", 0
+    .db "Pass ", 0
 FailText:
     .db "Fail ", 0
 DelayedSyncText:
