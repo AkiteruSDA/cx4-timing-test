@@ -86,21 +86,21 @@ Start:
     ; Get master clocks for loop overhead
     ldx #CX4Overhead
     ldy #256
-    jsr TimeTestMin
+    jsr TimeTestMean
     sty OverheadMC
     stx OverheadMC + 2
 
     ; Get master clocks for cache miss overhead
     ldx #CX4CacheMissOverhead
     ldy #1024
-    jsr TimeTestMin
+    jsr TimeTestMean
     sty OverheadCacheMC
     stx OverheadCacheMC + 2
 
     ; Get master clocks for NOP loop overhead
     ldx #CX4OverheadLong
     ldy #256
-    jsr TimeTestMin
+    jsr TimeTestMean
     sty OverheadLongMC
     stx OverheadLongMC + 2
     phx
@@ -110,7 +110,7 @@ Start:
     ; This is used to represent a single cycle but in master clocks
     ldx #CX4NopLong
     ldy #256
-    jsr TimeTestMin
+    jsr TimeTestMean
     jsr Sub32
     jsr Half32
     jsr Half32 ; NOP is run four times more than tests to reduce error

@@ -162,12 +162,14 @@
 ; Get master clocks for a given CX4 test, including overhead
 ;
 ; Params
+; A - Dither offset * 2 for CX4RunDither (8-bit)
 ; X - address of test to time
 ; Y - Test size
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
 TimeTest:
+    pha ; Save dither offset until we call WRAMRunDither
     rep #$20 ; Make A 16-bit for this calculation
     txa
     and #$01FF
@@ -187,8 +189,13 @@ TimeTest:
     jsr GetCurrMasterClocks
     phx
     phy
+    lda $07, s ; Get dither offset back from stack
+    rep #$20
+    and #$00FF
+    tax
+    sep #$20
     lda $05, s ; Get CX4 PC back from stack
-    jsl WRAMRun
+    jsl WRAMRunDither
     jsr GetCurrMasterClocks
     jsr MasterClocksDelta
 
@@ -197,9 +204,10 @@ TimeTest:
     pla
     pla
     sep #$20
+    pla ; An 8-bit pull for dither offset
     rts
 
-; Time a CX4 test 20 times and take the lowest MC
+; Time a CX4 test twice for each dither offset and take the mean MC
 ;
 ; Params
 ; X - address of test to time
@@ -207,21 +215,21 @@ TimeTest:
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
-TimeTestMin:
+TimeTestMean:
     phy ; Push test size to pass into TimeTest each loop
     rep #$20 ; Make A 16-bit for this calculation
-    lda #$FFFF
-    pha ; Min high word, start at max
-    pha ; Min low word, start at max
+    lda #$0000
+    pha ; Sum high word, start at 0
+    pha ; Sum low word, start at 0
     sep #$20
     phx
-    lda #20 ; Remaining runs
+    lda #54 ; Remaining runs, 2 sets of 27 for each dither offset
     pha
 
     ; Stack offset $01 is remaining runs
     ; Stack offset $02 is test addr
-    ; Stack offset $04 is min low word
-    ; Stack offset $06 is min high word
+    ; Stack offset $04 is sum low word, get the mean at the end
+    ; Stack offset $06 is sum high word, get the mean at the end
     ; Stack offset $08 is test size
 
 @loop
@@ -231,24 +239,28 @@ TimeTestMin:
     lda $08, s ; Load test size
     tay
     sep #$20
+    lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
+    dec a
+    cmp #27
+    bcc +
+    sbc #27 ; (remaining runs - 1) % 27 for dither table offset
++
+    asl a ; Multiply by 2 for dither table offset
     jsr TimeTest
 
     rep #$20
-    ; Compare high word first
-    txa
-    cmp $06, s
-    bcc @newMin
-    bne @notMin
-    ; Check low word if high word is equal
-    tya
-    cmp $04, s
-    bcs @notMin
-@newMin:    
+    lda $06, s
+    pha
+    lda $06, s
+    pha ; Push high and low words of running sum for Add32
+    jsr Add32
+    rep #$20
+    pla
+    pla ; Discard pushes
     txa
     sta $06, s
     tya
-    sta $04, s
-@notMin:
+    sta $04, s ; Replace running sum with new sum
     sep #$20
     lda $01, s
     dec a
@@ -259,10 +271,23 @@ TimeTestMin:
     pla ; Pop runs left
     rep #$20 ; 16-bit pops
     pla ; Pop test addr
-    pla ; Pop min low word
+    pla ; Pop mean low word
     tay
-    pla ; Pop min high word
+    pla ; Pop mean high word
     tax
+    lda #$0000
+    pha
+    lda #27
+    pha
+    jsr Add32 ; Add 27 (54 runs / 2) to round for Div32
+    rep #$20
+    pla ; Pull 27, leave high word of 0 for division
+    lda #54
+    pha
+    jsr Div32 ; Divide by number of runs to get mean
+    rep #$20
+    pla
+    pla ; Pop high and low words of Div32 divisor
     pla ; Pop test size
     sep #$20 ; A back to 8-bit
     rts
@@ -358,7 +383,7 @@ RunTestGroup:
     tyx
     lda $0D, s ; Load test size
     tay
-    jsr TimeTestMin
+    jsr TimeTestMean
     jsr CountCycles
     plx
     plx ; Pop copy of overhead, result in Y
