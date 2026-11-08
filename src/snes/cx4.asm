@@ -68,6 +68,7 @@ CX4RunDitherNops:
 CX4RunDitherNopsEnd:
 -   bit $7F5E ; Read CX4 status register, check if still running
     bvs - ; Loop until not running/preload complete
+    lda $2137 ; Latch H/V to avoid measuring unnecessary cycles
     rtl
 CX4RunDitherTable:
     .REPT DitherOffsets INDEX k

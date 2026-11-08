@@ -196,7 +196,7 @@ TimeTest:
     sep #$20
     lda $05, s ; Get CX4 PC back from stack
     jsl WRAMRunDither
-    jsr GetCurrMasterClocks
+    jsr GetLatchedMasterClocks
     jsr MasterClocksDelta
 
     rep #$20 ; Make A 16-bit for these 16-bit pulls
@@ -492,7 +492,7 @@ TimeTransfer:
     sep #$20
     jsl WRAMTransfer
     cli
-    jsr GetCurrMasterClocks
+    jsr GetLatchedMasterClocks
     jsr MasterClocksDelta
     rep #$20
     pla
@@ -516,7 +516,7 @@ SumTransfers:
     pha ; Sum high word, start at 0
     pha ; Sum low word, start at 0
     sep #$20
-    lda #TestRuns ; Remaining runs, 2 sets of DitherOffsets runs
+    lda #TransferTestRuns ; Remaining runs, 8 sets of DitherOffsets runs
     pha
 
 @loop
@@ -619,12 +619,12 @@ RunTransferTest:
     rep #$20
     lda #$0000
     pha
-    lda #TestRuns * 50
+    lda #TransferTestRuns * 50
     pha
     jsr Add32
     rep #$20
     pla
-    lda #TestRuns * 100
+    lda #TransferTestRuns * 100
     pha
     jsr Div32
     rep #$20

@@ -221,6 +221,7 @@ MasterClocksDelta:
 ; Y - V dot count (16-bit)
 ReadHV:
     lda $2137 ; Latch H/V into $213C (H) and $213D (V)
+ReadLatchedHV:
     lda $213F ; Reset H/V read order
     lda $213C ; First read of $213C gives low byte of H
     xba
@@ -241,5 +242,14 @@ ReadHV:
 ; Y - Low word of master clocks
 GetCurrMasterClocks:
     jsr ReadHV
+    jsr HVToMasterClocks
+    rts
+
+; Get master clocks with H/V already latched
+; Result (32-bit)
+; X - High word of master clocks
+; Y - Low word of master clocks
+GetLatchedMasterClocks:
+    jsr ReadLatchedHV
     jsr HVToMasterClocks
     rts

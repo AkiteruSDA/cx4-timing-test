@@ -9,6 +9,7 @@
 .define Tolerance 9 ; Pass/fail tolerance in thousandths of a cycle, inclusive
 .define DitherOffsets 27
 .define TestRuns DitherOffsets * 4
+.define TransferTestRuns TestRuns * 2
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap
