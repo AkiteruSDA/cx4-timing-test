@@ -9,11 +9,11 @@
 .define Tolerance 9 ; Pass/fail tolerance in thousandths of a cycle, inclusive
 .define PollOffsets 27
 .define TestRuns PollOffsets * 4
-.define TransferTestRuns TestRuns * 2
 ; SlowROM NOP is 14 MC, so start dither ranges from 0 to 96 * 14 = 1344 MC
 ; A scanline has 1364 MC, so that pretty much covers it
 ; 97 also shares no factor with 27 (PollOffsets), so no pair of offsets repeats
 .define ScanOffsets 97
+.define TransferTestRuns PollOffsets * ScanOffsets ; Every poll/scanline offset pair once
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap

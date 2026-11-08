@@ -571,15 +571,13 @@ SumTransfers:
     lda #$0000
     pha ; Sum high word, start at 0
     pha ; Sum low word, start at 0
-    sep #$20
     lda #TransferTestRuns ; Remaining runs, 8 sets of PollOffsets runs
     pha
 
 @loop
     rep #$20
-    lda $06, s ; Load register to write to start transfer
+    lda $07, s ; Load register to write to start transfer
     tay
-    sep #$20
     lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
     dec a
 -
@@ -589,38 +587,33 @@ SumTransfers:
     bra -
 +
     asl a ; Multiply by 2 for dither table offset
-    rep #$20
-    and #$00FF
     tax
     sep #$20
     jsr TimeTransfer
 
     rep #$20
-    lda $04, s
+    lda $05, s
     pha
-    lda $04, s
+    lda $05, s
     pha ; Push high and low words of running sum for Add32
     jsr Add32
     rep #$20
     pla
     pla ; Discard pushes
     txa
-    sta $04, s
+    sta $05, s
     tya
-    sta $02, s ; Replace running sum with new sum
-    sep #$20
+    sta $03, s ; Replace running sum with new sum
     lda $01, s
     dec a
     sta $01, s
     bne @loop
 
 ; Done timing
-    pla ; Pop runs left
     rep #$20 ; 16-bit pops
-    pla ; Pop sum low word
-    tay
-    pla ; Pop sum high word
-    tax
+    pla ; Pop runs left
+    ply ; Pop sum low word
+    plx ; Pop sum high word
     pla ; Pop target register
     sep #$20 ; A back to 8-bit
     rts
@@ -669,18 +662,25 @@ RunTransferTest:
     pla
     sep #$20
 
-    ; Scale the difference to 25600 bytes (10 / TestRuns) as expected by CountCycles
-    ; (difference * 1000 + TestRuns * 50) / (TestRuns * 100)
-    jsr Mult1000
+    ; Scale the difference to 25600 bytes (10 / TransferTestRuns) as expected by CountCycles
+    ; (difference * 10 + TransferTestRuns / 2) / TransferTestRuns
+    jsr Double32
+    phx
+    phy
+    jsr Double32
+    jsr Double32
+    jsr Add32
     rep #$20
+    pla
+    pla
     lda #$0000
     pha
-    lda #TransferTestRuns * 50
+    lda #TransferTestRuns >> 1
     pha
     jsr Add32
     rep #$20
     pla
-    lda #TransferTestRuns * 100
+    lda #TransferTestRuns
     pha
     jsr Div32
     rep #$20
