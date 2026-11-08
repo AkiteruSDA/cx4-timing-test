@@ -203,16 +203,18 @@ TimeTest:
     sep #$20
     jsl CX4ScanSync
 
-    jsr GetCurrMasterClocks
-    phx
-    phy
-    lda $07, s ; Get dither offset back from stack
+    lda $03, s ; Get dither offset back from stack
     rep #$20
     and #$00FF
     tax
     sep #$20
-    lda $05, s ; Get CX4 PC back from stack
+    lda $01, s ; Get CX4 PC back from stack
     jsl WRAMRunDither
+    ldx StartH
+    ldy StartV
+    jsr HVToMasterClocks
+    phx
+    phy
     jsr GetLatchedMasterClocks
     jsr MasterClocksDelta
 
@@ -532,17 +534,19 @@ TimeTransfer:
     sep #$20
     jsl CX4ScanSync
 
-    jsr GetCurrMasterClocks
-    phx
-    phy
     rep #$20
-    lda $05, s ; Get register
+    lda $01, s ; Get register
     tay
-    lda $07, s ; Get dither offset
+    lda $03, s ; Get dither offset
     tax
     sep #$20
     jsl WRAMTransfer
     cli
+    ldx StartH
+    ldy StartV
+    jsr HVToMasterClocks
+    phx
+    phy
     jsr GetLatchedMasterClocks
     jsr MasterClocksDelta
     rep #$20

@@ -6,6 +6,13 @@ SetupWRAM:
     sta WRAMCode, x
     dex
     bpl @loop
+    ; Copy the timing code into WRAM
+    ldx #TimingWRAMCodeEnd-TimingWRAMCode-1 ; Number of bytes to copy
+@loop2
+    lda.w TimingWRAMCode, x
+    sta.w WRAMTimingCode, x
+    dex
+    bpl @loop2
     rts
 
 ; Preload a CX4 program page
@@ -59,7 +66,13 @@ CX4Run:
 ; X - Offset * 2 to select delay for dither (0-26)
 ; A - CX4 PC to start execution from
 CX4RunDither:
+    bit $2137 ; Latch H/V to avoid measuring unnecessary cycles
     sta $7F4F ; Set CX4 PC from A and start execution
+    phx
+    jsr WRAMReadLatchedHV
+    stx StartH
+    sty StartV
+    plx
     jmp (WRAMRunDitherTable, x)
 CX4RunDitherNops:
     .REPT (PollOffsets - 1)
@@ -96,8 +109,14 @@ CX4RunCount:
 ; Y - Register to write ($7F47 for DMA, $7F48 for preload)
 CX4Transfer:
     sei
+    lda $2137 ; Latch H/V to avoid measuring unnecessary cycles
     lda.b #0 ; DMA dest bank or preload cache page, always 0
     sta.w $0000, y ; Start DMA/preload
+    phx
+    jsr WRAMReadLatchedHV
+    stx StartH
+    sty StartV
+    plx
     jmp (WRAMRunDitherTable, x) ; Busy flag polling and jsr happens after the dither shared with CX4RunDither
 CX4WRAMCodeEnd:
 

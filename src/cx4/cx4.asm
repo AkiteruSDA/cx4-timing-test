@@ -82,7 +82,7 @@ CX4TestInst: ; Set label for the inst so we can print it on fail
     .ENDIF
 
     ; Padding to ensure overhead for the cache test isn't shorter than the longest dither
-    ld a, $50
+    ld a, $FF
 -
     sub a, 1
     jmp ge, CX4PC(-)

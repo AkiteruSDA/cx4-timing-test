@@ -221,6 +221,8 @@ MasterClocksDelta:
 ; Y - V dot count (16-bit)
 ReadHV:
     lda $2137 ; Latch H/V into $213C (H) and $213D (V)
+    jmp WRAMReadLatchedHV ; jmp so that rts returns to ReadHV's caller
+TimingWRAMCode:
 ReadLatchedHV:
     lda $213F ; Reset H/V read order
     lda $213C ; First read of $213C gives low byte of H
@@ -234,6 +236,7 @@ ReadLatchedHV:
     xba
     tay ; Transfers whole A even if A is 8-bit
     rts
+TimingWRAMCodeEnd:
 
 ; Get master clocks at current H/V
 ;

@@ -25,5 +25,7 @@
 .define WRAMRunDitherNopsEnd WRAMCode + (CX4RunDitherNopsEnd - CX4WRAMCode)
 .define WRAMRunCount WRAMCode + (CX4RunCount - CX4WRAMCode)
 .define WRAMTransfer WRAMCode + (CX4Transfer - CX4WRAMCode)
+.define WRAMTimingCode WRAMCode + (CX4WRAMCodeEnd - CX4WRAMCode)
+.define WRAMReadLatchedHV WRAMTimingCode + (ReadLatchedHV - TimingWRAMCode)
 .define CX4ProgramsPage $10
 .define CX4ProgramsBase $8000 + CX4ProgramsPage*512

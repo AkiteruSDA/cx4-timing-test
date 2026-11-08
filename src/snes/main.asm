@@ -25,6 +25,8 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     ScanPtr         dw ; Address of NOP used to dither start of timing
     WorstDev        dw ; Worst deviation in the current test group
     WorstCount      dw ; The cycle count that had it
+    StartH          dw ; Latched H position at start of timing
+    StartV          dw ; Latched V position at start of timing
 .ende
 
 .bank 0
