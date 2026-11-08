@@ -356,6 +356,7 @@ RunTestGroup:
     tax
     sep #$20
     jsr WriteText
+    jsr DrawScreen
     plx ; Get table pointer back to push rest of data
     rep #$20
     lda.w TestGroup.instOffset, x
@@ -421,6 +422,7 @@ RunTestGroup:
     ply
     ldx #PassText
     jsr WriteText
+    jsr DrawScreen
     plx
     plx
     plx
@@ -455,6 +457,7 @@ RunTestGroup:
     rep #$20
     lda $05, s ; Load failing cycle count from stack
     jsr WriteThousandths
+    jsr DrawScreen
     plx
     plx
     plx
@@ -581,8 +584,11 @@ RunTransferTest:
     tax
     sep #$20
     jsr WriteText
+    jsr DrawScreen
     plx
-    bcc @skip
+    bcs +
+    jmp @skip
++
     phy ; Push tile offset after WriteText to print result
     phx
 
@@ -643,6 +649,7 @@ RunTransferTest:
     pla ; Discard count, only printed on fail
     ldx #PassText
     jsr WriteText
+    jsr DrawScreen
     sec
     rts
 @fail
@@ -651,10 +658,12 @@ RunTransferTest:
     rep #$20
     pla
     jsr WriteThousandths
+    jsr DrawScreen
     clc
     rts
 @skip
     ldx #SkippedText
     jsr WriteText
+    jsr DrawScreen
     clc
     rts

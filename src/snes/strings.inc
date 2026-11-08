@@ -55,4 +55,6 @@ PreloadText:
     .db "DMA+Preload (5): ", 0
 SkippedText:
     .db "Skipped", 0
+DoneText:
+    .db "Done", 0
 .ends

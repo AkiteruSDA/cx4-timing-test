@@ -29,6 +29,22 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 Start:
     Snes_Init
 
+    jsr SetupVRAM
+
+    ; Load title text into WRAM buffer
+    ldx #TitleText ; Load title text addr into X for WriteText sub
+    ldy #$82 ; Load destination offset into Y for WriteText sub
+    jsr WriteText
+    ldy #$C2 ; Move to next line for credit text
+    jsr WriteText
+
+    ; Load WS text into WRAM buffer
+    ldx #WaitStatesText ; Load WS text addr into X for WriteText sub
+    ldy #$142 ; Load destination offset into Y for WriteText sub
+    jsr WriteText
+
+    jsr DrawScreen
+
     ; Init CX4 registers
     ldx #CX4ProgramsBase
     stx $7F49
@@ -195,18 +211,9 @@ Start:
     jsr RunTestGroup
 
 TestsDone:
-    jsr SetupVRAM
-
-    ; Load title text into WRAM buffer
-    ldx #TitleText ; Load title text addr into X for WriteText sub
-    ldy #$82 ; Load destination offset into Y for WriteText sub
-    jsr WriteText
-    ldy #$C2 ; Move to next line for credit text
-    jsr WriteText
-
-    ; Load WS text into WRAM buffer
-    ldx #WaitStatesText ; Load WS text addr into X for WriteText sub
-    ldy #$142 ; Load destination offset into Y for WriteText sub
+    ; Load done text into WRAM buffer
+    ldx #DoneText ; Load WS text addr into X for WriteText sub
+    ldy #$0642 ; Load destination offset into Y for WriteText sub
     jsr WriteText
 
     jsr DrawScreen
