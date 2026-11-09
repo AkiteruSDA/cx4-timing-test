@@ -197,3 +197,46 @@ Mult1000:
     pla
     sep #$20
     rts
+
+; Scale master clocks by 50 for a preload test.
+; (MC * 50 + (PreloadTestRuns / 2)) / PreloadTestRuns
+;
+; Params
+; X - High word of master clocks
+; Y - Low word of master clocks
+; Results
+; X - High word of result
+; Y - Low word of result
+ScalePreloadMCs:
+    jsr Double32
+    phx
+    phy
+    jsr Double32
+    jsr Double32
+    jsr Double32
+    phx
+    phy
+    jsr Double32
+    jsr Add32
+    rep #$20
+    pla
+    pla
+    jsr Add32
+    rep #$20
+    pla
+    pla
+    lda #$0000
+    pha
+    lda #PreloadTestRuns >> 1
+    pha
+    jsr Add32 ; Round to nearest
+    rep #$20
+    pla ; Drop low word, keep the 0 high word
+    lda #PreloadTestRuns
+    pha
+    jsr Div32
+    rep #$20
+    pla
+    pla
+    sep #$20
+    rts

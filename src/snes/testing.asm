@@ -153,10 +153,10 @@
 .DSTRUCT PreloadTest INSTANCEOF TransferTest VALUES
     text:     .dw PreloadText
     tile:     .dw $0342
-    shortReg: .dw $7F48
-    shortLen: .dw 0 ; Preload is always 512 bytes
-    longReg:  .dw $7F47
-    longLen:  .dw 3072
+    shortReg: .dw $7F47
+    shortLen: .dw 512
+    longReg:  .dw $7F48
+    longLen:  .dw 0 ; Preload is always 512 bytes
 .ENDST
 
 ; Get master clocks for a given CX4 test, including overhead
@@ -567,11 +567,12 @@ TimeTransfer:
 SumTransfers:
     phy ; Save the register to write to start transfer
     rep #$20 ; Make A 16-bit for this calculation
+    stz TransferLenIdx ; Reset transfer length dither index
     stz ScanIdx ; Reset scanline dither index
     lda #$0000
     pha ; Sum high word, start at 0
     pha ; Sum low word, start at 0
-    lda #TransferTestRuns ; Remaining runs, 8 sets of PollOffsets runs
+    lda TransferRuns ; Remaining runs
     pha
 
 @loop
@@ -586,6 +587,24 @@ SumTransfers:
     sbc #PollOffsets ; (remaining runs - 1) % PollOffsets for dither table offset
     bra -
 +
+    ; Advance the length dither here, (TransferLenIdx + 1) % TransferLenSteps
+    pha
+    cmp #0
+    bne ++
+    inc TransferLenIdx
+    lda TransferLenIdx
+    cmp TransferLenSteps
+    bcc +
+    lda #0
++
+    sta TransferLenIdx
+++
+    lda TransferLenIdx
+    clc
+    adc TransferBaseLen
+    sta $7F43
+    pla
+
     asl a ; Multiply by 2 for dither table offset
     tax
     sep #$20
@@ -618,14 +637,14 @@ SumTransfers:
     sep #$20 ; A back to 8-bit
     rts
 
-; Run a transfer (DMA/preload) test
+; Run a DMA test
 ;
 ; Params
 ; X - Test table pointer
 ; Carry - Clear to skip test
 ; Results
 ; Carry - Set if test passed
-RunTransferTest:
+RunDMATest:
     phx ; Save the table pointer
     ldy.w TransferTest.tile, x
     rep #$20
@@ -641,8 +660,16 @@ RunTransferTest:
     phy ; Push tile offset after WriteText to print result
     phx
 
+    ; Set up length dither for this transfer test
+    rep #$20
+    lda #TransferTestRuns
+    sta TransferRuns
+    lda #3
+    sta TransferLenSteps
+    sep #$20
+
     ldy.w TransferTest.shortLen, x
-    sty $7F43 ; Length of transfer in bytes
+    sty TransferBaseLen ; Length of transfer in bytes
     ldy.w TransferTest.shortReg, x
     jsr SumTransfers
     phx
@@ -652,7 +679,7 @@ RunTransferTest:
     tax
     sep #$20
     ldy.w TransferTest.longLen, x
-    sty $7F43
+    sty TransferBaseLen
     ldy.w TransferTest.longReg, x
     jsr SumTransfers
     jsr Sub32
@@ -686,6 +713,108 @@ RunTransferTest:
     rep #$20
     pla
     pla
+
+    stx DMAMC+2
+    sty DMAMC ; DMA master clocks used for comparison in preload test
+    pea 0
+    pea 0 ; No overhead because no CX4 code run
+    jsr CountCycles
+    plx
+    plx
+    rep #$20
+    tya
+    ply ; Tile offset
+    pha ; Save count for printing
+    sec
+    sbc #5000
+    clc
+    adc #Tolerance
+    cmp #Tolerance * 2 + 1
+    bcs @fail
+    ldx #PassText
+    jsr WriteText
+    rep #$20
+    pla ; Get cycle count
+    jsr WriteThousandths
+    jsr DrawScreen
+    sec
+    rts
+@fail
+    ldx #FailText
+    jsr WriteText
+    rep #$20
+    pla ; Get cycle count
+    jsr WriteThousandths
+    jsr DrawScreen
+    clc
+    rts
+@skip
+    ldx #SkippedText
+    jsr WriteText
+    jsr DrawScreen
+    clc
+    rts
+
+; Run a preload test
+;
+; Params
+; X - Test table pointer
+; Carry - Clear to skip test
+; Results
+; Carry - Set if test passed
+RunPreloadTest:
+    phx ; Save the table pointer
+    ldy.w TransferTest.tile, x
+    rep #$20
+    lda.w TransferTest.text, x
+    tax
+    sep #$20
+    jsr WriteText
+    jsr DrawScreen
+    plx
+    bcs +
+    jmp @skip
++
+    phy ; Push tile offset after WriteText to print result
+    phx
+
+    ; Set up length dither for this transfer test
+    rep #$20
+    lda #PreloadTestRuns
+    sta TransferRuns
+    lda #1 ; Not possible to dither preload length (fixed 512 bytes), so set the DMA side to 1 step
+    sta TransferLenSteps
+    sep #$20
+
+    ldy.w TransferTest.shortLen, x
+    sty TransferBaseLen ; Length of transfer in bytes
+    ldy.w TransferTest.shortReg, x
+    jsr SumTransfers
+    jsr ScalePreloadMCs
+    phx
+    phy
+    rep #$20
+    lda $05, s ; Get table pointer
+    tax
+    sep #$20
+    ldy.w TransferTest.longLen, x
+    sty TransferBaseLen
+    ldy.w TransferTest.longReg, x
+    jsr SumTransfers
+    jsr ScalePreloadMCs
+
+    ; Preload MC = DMA MC from prev test + (Preload - 512-byte DMA)
+    jsr Sub32
+    pei (DMAMC + 2)
+    pei (DMAMC)
+    jsr Add32
+    rep #$20
+    pla
+    pla
+    pla
+    pla
+    pla
+    sep #$20
 
     pea 0
     pea 0 ; No overhead because no CX4 code run

@@ -50,9 +50,9 @@ NotTakenJSRText:
 CacheMissText:
     .db "Cache miss  (5): ", 0
 DMAText:
-    .db "DMA         (5): ", 0
+    .db "DMA rate    (5): ", 0
 PreloadText:
-    .db "DMA+Preload (5): ", 0
+    .db "Preld v DMA (5): ", 0
 SkippedText:
     .db "Skipped", 0
 DoneText:

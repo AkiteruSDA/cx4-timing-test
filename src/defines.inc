@@ -14,6 +14,7 @@
 ; 97 also shares no factor with 27 (PollOffsets), so no pair of offsets repeats
 .define ScanOffsets 97
 .define TransferTestRuns PollOffsets * ScanOffsets ; Every poll/scanline offset pair once
+.define PreloadTestRuns TransferTestRuns * 4
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap
