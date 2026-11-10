@@ -51,8 +51,10 @@ CacheMissText:
     .db "Cache miss  (5): ", 0
 DMAText:
     .db "DMA rate    (5): ", 0
+DMAProgText:
+    .db "DMA v prog  (5): ", 0
 PreloadText:
-    .db "Preld v DMA (5): ", 0
+    .db "Pre v prog  (5): ", 0
 SkippedText:
     .db "Skipped", 0
 DoneText:

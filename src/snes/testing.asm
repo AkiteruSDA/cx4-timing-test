@@ -34,7 +34,7 @@
 .ENDST
 .DSTRUCT TakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenSkipText
-    tile:   .dw $0402
+    tile:   .dw $0442
     start:  .dw CX4TakenSkipTests
     end:    .dw CX4TakenSkipTestsEnd
     cycles: .dw 2000
@@ -45,7 +45,7 @@
 .ENDST
 .DSTRUCT NotTakenSkipGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenSkipText
-    tile:   .dw $0542
+    tile:   .dw $0582
     start:  .dw CX4NotTakenSkipTests
     end:    .dw CX4NotTakenSkipTestsEnd
     cycles: .dw 1000
@@ -56,7 +56,7 @@
 .ENDST
 .DSTRUCT TakenJSRRTSGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJSRRTSText
-    tile:   .dw $0482
+    tile:   .dw $04C2
     start:  .dw CX4TakenJSRRTSTests
     end:    .dw CX4TakenJSRRTSTestsEnd
     cycles: .dw 6000
@@ -67,7 +67,7 @@
 .ENDST
 .DSTRUCT NotTakenJSRGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJSRText
-    tile:   .dw $05C2
+    tile:   .dw $0602
     start:  .dw CX4NotTakenJSRTests
     end:    .dw CX4NotTakenJSRTestsEnd
     cycles: .dw 1000
@@ -78,7 +78,7 @@
 .ENDST
 .DSTRUCT TakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw TakenJumpText
-    tile:   .dw $0442
+    tile:   .dw $0482
     start:  .dw CX4TakenJumpTests
     end:    .dw CX4TakenJumpTestsEnd
     cycles: .dw 3000
@@ -89,7 +89,7 @@
 .ENDST
 .DSTRUCT NotTakenJumpGroup INSTANCEOF TestGroup VALUES
     text:   .dw NotTakenJumpText
-    tile:   .dw $0582
+    tile:   .dw $05C2
     start:  .dw CX4NotTakenJumpTests
     end:    .dw CX4NotTakenJumpTestsEnd
     cycles: .dw 1000
@@ -150,11 +150,19 @@
     longReg:  .dw $7F47
     longLen:  .dw 2816
 .ENDST
+.DSTRUCT DMAProgTest INSTANCEOF TransferTest VALUES
+    text:     .dw DMAProgText
+    tile:     .dw $0342
+    shortReg: .dw $7F4F
+    shortLen: .dw 0 ; Not a real transfer, just starting a program
+    longReg:  .dw $7F47
+    longLen:  .dw 512
+.ENDST
 .DSTRUCT PreloadTest INSTANCEOF TransferTest VALUES
     text:     .dw PreloadText
-    tile:     .dw $0342
-    shortReg: .dw $7F47
-    shortLen: .dw 512
+    tile:     .dw $0382
+    shortReg: .dw $7F4F
+    shortLen: .dw 0
     longReg:  .dw $7F48
     longLen:  .dw 0 ; Preload is always 512 bytes
 .ENDST
@@ -637,14 +645,15 @@ SumTransfers:
     sep #$20 ; A back to 8-bit
     rts
 
-; Run a DMA test
+; Run a test that gets the per-byte rate of a transfer.
+; The two lengths should be different.
 ;
 ; Params
 ; X - Test table pointer
 ; Carry - Clear to skip test
 ; Results
 ; Carry - Set if test passed
-RunDMATest:
+RunTransferRateTest:
     phx ; Save the table pointer
     ldy.w TransferTest.tile, x
     rep #$20
@@ -714,8 +723,6 @@ RunDMATest:
     pla
     pla
 
-    stx DMAMC+2
-    sty DMAMC ; DMA master clocks used for comparison in preload test
     pea 0
     pea 0 ; No overhead because no CX4 code run
     jsr CountCycles
@@ -755,14 +762,15 @@ RunDMATest:
     clc
     rts
 
-; Run a preload test
+; Run a test that compares difference in latency between two transfers.
+; The two transfer lengths should be the same.
 ;
 ; Params
 ; X - Test table pointer
 ; Carry - Clear to skip test
 ; Results
 ; Carry - Set if test passed
-RunPreloadTest:
+RunTransferLatencyTest:
     phx ; Save the table pointer
     ldy.w TransferTest.tile, x
     rep #$20
@@ -780,9 +788,9 @@ RunPreloadTest:
 
     ; Set up length dither for this transfer test
     rep #$20
-    lda #PreloadTestRuns
+    lda #LatencyTestRuns
     sta TransferRuns
-    lda #1 ; Not possible to dither preload length (fixed 512 bytes), so set the DMA side to 1 step
+    lda #1 ; Both transfer lengths should be the same, so no length dither needed
     sta TransferLenSteps
     sep #$20
 
@@ -790,7 +798,7 @@ RunPreloadTest:
     sty TransferBaseLen ; Length of transfer in bytes
     ldy.w TransferTest.shortReg, x
     jsr SumTransfers
-    jsr ScalePreloadMCs
+    jsr ScaleLatencyMCs
     phx
     phy
     rep #$20
@@ -801,12 +809,12 @@ RunPreloadTest:
     sty TransferBaseLen
     ldy.w TransferTest.longReg, x
     jsr SumTransfers
-    jsr ScalePreloadMCs
+    jsr ScaleLatencyMCs
 
-    ; Preload MC = DMA MC from prev test + (Preload - 512-byte DMA)
+    ; Test MC = BaseMC + (long MC - short MC)
     jsr Sub32
-    pei (DMAMC + 2)
-    pei (DMAMC)
+    pei (BaseMC + 2)
+    pei (BaseMC)
     jsr Add32
     rep #$20
     pla

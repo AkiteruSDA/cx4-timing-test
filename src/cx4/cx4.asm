@@ -211,3 +211,17 @@ CX4Halt:
 .org CX4ProgramAddr + 512
 CX4PreloadHalt:
     halt
+
+.org CX4ProgramAddr + 1024
+CX4DMACompare:
+    ld a, $FF
+-
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    sub a, 1
+    jmp ge, CX4PC(-)
+    halt

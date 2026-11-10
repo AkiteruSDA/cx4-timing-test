@@ -198,8 +198,8 @@ Mult1000:
     sep #$20
     rts
 
-; Scale master clocks by 50 for a preload test.
-; (MC * 50 + (PreloadTestRuns / 2)) / PreloadTestRuns
+; Scale master clocks by 50 for a latency test.
+; (MC * 50 + (LatencyTestRuns / 2)) / LatencyTestRuns
 ;
 ; Params
 ; X - High word of master clocks
@@ -207,7 +207,7 @@ Mult1000:
 ; Results
 ; X - High word of result
 ; Y - Low word of result
-ScalePreloadMCs:
+ScaleLatencyMCs:
     jsr Double32
     phx
     phy
@@ -227,12 +227,12 @@ ScalePreloadMCs:
     pla
     lda #$0000
     pha
-    lda #PreloadTestRuns >> 1
+    lda #LatencyTestRuns >> 1
     pha
     jsr Add32 ; Round to nearest
     rep #$20
     pla ; Drop low word, keep the 0 high word
-    lda #PreloadTestRuns
+    lda #LatencyTestRuns
     pha
     jsr Div32
     rep #$20

@@ -6,7 +6,7 @@
 ; For checking if measured NopMC is within 0.5% of expected master clocks
 .define MinValidNopMC NominalNopMC * 995 / 1000
 .define MaxValidNopMC NominalNopMC * 1005 / 1000
-.define Tolerance 9 ; Pass/fail tolerance in thousandths of a cycle, inclusive
+.define Tolerance 2 ; Pass/fail tolerance in thousandths of a cycle, inclusive
 .define PollOffsets 27
 .define TestRuns PollOffsets * 4
 ; SlowROM NOP is 14 MC, so start dither ranges from 0 to 96 * 14 = 1344 MC
@@ -14,7 +14,7 @@
 ; 97 also shares no factor with 27 (PollOffsets), so no pair of offsets repeats
 .define ScanOffsets 97
 .define TransferTestRuns PollOffsets * ScanOffsets ; Every poll/scanline offset pair once
-.define PreloadTestRuns TransferTestRuns * 4
+.define LatencyTestRuns TransferTestRuns * 4
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap

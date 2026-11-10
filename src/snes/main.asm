@@ -31,7 +31,7 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     TransferLenIdx   dw
     TransferLenSteps dw
     TransferRuns     dw
-    DMAMC            dd
+    BaseMC           dd
 .ende
 
 .bank 0
@@ -196,13 +196,37 @@ Start:
     sta $7F4C ; Lock both cache pages, preload should still happen
     sec ; Set carry to run DMA test
     ldx #DMATest
-    jsr RunDMATest
+    jsr RunTransferRateTest
+
+    ; Base for DMA v prog is NopMC*5 (same as 512 bytes transferred)
+    ldx NopMC + 2
+    ldy NopMC
+    jsr Double32
+    jsr Double32
+    pei (NopMC + 2)
+    pei (NopMC)
+    jsr Add32
+    rep #$20
+    pla
+    pla
+    sep #$20
+    stx BaseMC + 2
+    sty BaseMC
+
+    ldx #(CX4DMACompare - CX4ProgramsBase) >> 9
+    ldy #512
+    jsr DoPreload
+    sec
+    ldx #DMAProgTest
+    jsr RunTransferLatencyTest
+
+    sec
     ldx #PreloadTest
-    jsr RunPreloadTest ; Preload test skipped if DMA test failed since it's timed against DMA
+    jsr RunTransferLatencyTest
     stz $7F4C ; Unlock both cache pages
 
     ldx #TakenText
-    ldy #$03C2
+    ldy #$0402
     jsr WriteText
     ldx #TakenSkipGroup
     jsr RunTestGroup
@@ -212,7 +236,7 @@ Start:
     jsr RunTestGroup
 
     ldx #NotTakenText
-    ldy #$0502
+    ldy #$0542
     jsr WriteText
     ldx #NotTakenSkipGroup
     jsr RunTestGroup
@@ -224,7 +248,7 @@ Start:
 TestsDone:
     ; Load done text into WRAM buffer
     ldx #DoneText ; Load WS text addr into X for WriteText sub
-    ldy #$0642 ; Load destination offset into Y for WriteText sub
+    ldy #$0682 ; Load destination offset into Y for WriteText sub
     jsr WriteText
 
     jsr DrawScreen
