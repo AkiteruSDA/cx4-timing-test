@@ -243,8 +243,10 @@ TimeTest:
 ; X - High word of master clocks
 ; Y - Low word of master clocks
 TimeTestMean:
-    phy ; Push test size to pass into TimeTest each loop
     rep #$20 ; Make A 16-bit for this calculation
+    lda #PollOffsets
+    pha
+    phy ; Push test size to pass into TimeTest each loop
     stz ScanIdx ; Reset scanline dither index
     lda #$0000
     pha ; Sum high word, start at 0
@@ -259,6 +261,7 @@ TimeTestMean:
     ; Stack offset $04 is sum low word, get the mean at the end
     ; Stack offset $06 is sum high word, get the mean at the end
     ; Stack offset $08 is test size
+    ; Stack offset $0A is poll dither index
 
 @loop
     rep #$20
@@ -267,14 +270,13 @@ TimeTestMean:
     lda $08, s ; Load test size
     tay
     sep #$20
-    lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
+    lda $0A, s ; Load poll dither index
     dec a
--
     cmp #PollOffsets
     bcc +
-    sbc #PollOffsets ; (remaining runs - 1) % PollOffsets for dither table offset
-    bra -
+    lda #PollOffsets - 1
 +
+    sta $0A, s ; Store poll dither index
     asl a ; Multiply by 2 for dither table offset
     jsr TimeTest
 
@@ -319,6 +321,7 @@ TimeTestMean:
     pla
     pla ; Pop high and low words of Div32 divisor
     pla ; Pop test size
+    pla ; Pop poll dither index
     sep #$20 ; A back to 8-bit
     rts
 
@@ -573,6 +576,8 @@ TimeTransfer:
 ; X - High word of summed master clocks
 ; Y - Low word of summed master clocks
 SumTransfers:
+    ldx #PollOffsets
+    phx ; Save poll dither index
     phy ; Save the register to write to start transfer
     rep #$20 ; Make A 16-bit for this calculation
     stz TransferLenIdx ; Reset transfer length dither index
@@ -587,14 +592,13 @@ SumTransfers:
     rep #$20
     lda $07, s ; Load register to write to start transfer
     tay
-    lda $01, s ; Load remaining runs/undoubled/modded dither offset + 1
+    lda $09, s ; Load poll dither index
     dec a
--
     cmp #PollOffsets
     bcc +
-    sbc #PollOffsets ; (remaining runs - 1) % PollOffsets for dither table offset
-    bra -
+    lda #PollOffsets - 1
 +
+    sta $09, s ; Store poll dither index
     ; Advance the length dither here, (TransferLenIdx + 1) % TransferLenSteps
     pha
     cmp #0
@@ -642,6 +646,7 @@ SumTransfers:
     ply ; Pop sum low word
     plx ; Pop sum high word
     pla ; Pop target register
+    pla ; Pop poll dither index
     sep #$20 ; A back to 8-bit
     rts
 
