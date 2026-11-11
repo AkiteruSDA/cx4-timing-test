@@ -328,18 +328,14 @@ TimeTestMean:
 ; Count CX4 cycles for a test result in thousandths
 ;
 ; Params
-; Stack offset $05 - high word of CX4 overhead MC
-; Stack offset $03 - low word of CX4 overhead MC
+; RegW - high word of CX4 overhead MC
+; RegV - low word of CX4 overhead MC
 ; X - High word of test MC
 ; Y - Low word of test MC
 ; Results
 ; Y - Result in thousandths of cycles
 CountCycles:
-    rep #$20
-    lda $05, s ; High word of CX4 overhead
-    sta RegW
-    lda $03, s ; Low word of CX4 overhead
-    sta RegV
+    ; CX4 OverheadMC is already in RegW:RegV
     jsr Sub32 ; Subtract CX4 overhead from test MC
     rep #$20
     cpx #$8000
@@ -419,9 +415,13 @@ RunTestGroup:
     lda $0D, s ; Load test size
     tay
     jsr TimeTestMean
+    rep #$20
+    pla ; Pop low word of overhead MC
+    sta RegV
+    pla ; Pop high word of overhead MC
+    sta RegW
+    sep #$20
     jsr CountCycles
-    plx
-    plx ; Pop copy of overhead, result in Y
     rep #$20
     tya
     sec
@@ -739,11 +739,11 @@ RunTransferRateTest:
     sep #$20
     jsr Div32
 
-    pea 0
-    pea 0 ; No overhead because no CX4 code run
+    rep #$20
+    stz RegW
+    stz RegV ; No overhead because no CX4 code run
+    sep #$20
     jsr CountCycles
-    plx
-    plx
     rep #$20
     tya
     ply ; Tile offset
@@ -846,11 +846,11 @@ RunTransferLatencyTest:
     pla ; Discard table pointer
     sep #$20
 
-    pea 0
-    pea 0 ; No overhead because no CX4 code run
+    rep #$20
+    stz RegW
+    stz RegV ; No overhead because no CX4 code run
+    sep #$20
     jsr CountCycles
-    plx
-    plx
     rep #$20
     tya
     ply ; Tile offset
