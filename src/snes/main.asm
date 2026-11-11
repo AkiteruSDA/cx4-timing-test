@@ -16,10 +16,9 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
-    OverheadLongMC   dd ; Overheads are master clocks for CX4 loop code
     OverheadMC       dd
     OverheadCacheMC  dd
-    NopMC            dd ; (Measured NOP - OverheadLongMC) / 4
+    NopMC            dd ; (Measured NOP - long overhead MC) / 4
     HalfNopMC        dd ; NopMC / 2 for rounding
     ScanIdx          dw ; Offset into the NOPs used to dither start of timing
     ScanPtr          dw ; Address of NOP used to dither start of timing
@@ -128,8 +127,6 @@ Start:
     ldx #CX4OverheadLong
     ldy #256
     jsr TimeTestMean
-    sty OverheadLongMC
-    stx OverheadLongMC + 2
     phx
     phy
 
