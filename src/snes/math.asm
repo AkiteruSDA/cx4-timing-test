@@ -1,11 +1,11 @@
 ; Subtract two 32-bit numbers
-; X:Y = X:Y - ($05, s):($03, s)
+; X:Y = X:Y - RegW:RegV
 ;
 ; Params
 ; X - High word of first operand
 ; Y - Low word of first operand
-; Stack offset $05 - High word of second operand
-; Stack offset $03 - Low word of second operand
+; RegW - High word of second operand
+; RegV - Low word of second operand
 ; Results
 ; X - High word of result
 ; Y - Low word of result
@@ -13,10 +13,10 @@ Sub32:
     rep #$20 ; Set A to 16-bit for this calculation
     tya
     sec ; Set carry tells sbc there's no borrow coming in
-    sbc $03, s ; Low word of first - low word of second
+    sbc RegV ; Low word of first - low word of second
     tay
     txa
-    sbc $05, s ; High word of first - high word of second - borrow from last sbc
+    sbc RegW ; High word of first - high word of second - borrow from last sbc
     tax
     sep #$20 ; Set A back to 8-bit
     rts
@@ -185,14 +185,21 @@ Mult1000:
     jsr Double32
     jsr Double32
     jsr Double32 ; X:Y * 1024
-    jsr Sub32 ; X:Y * 16 is on the stack in the correct position
     rep #$20
-    pla
-    pla ; Drop X:Y * 16, move X:Y * 8 into correct stack position
+    pla ; Pull low word of X:Y * 16
+    sta RegV
+    pla ; Pull high word of X:Y * 16
+    sta RegW
+    sep #$20
     jsr Sub32
     rep #$20
-    pla
-    pla
+    pla ; Pull low word of X:Y * 8
+    sta RegV
+    pla ; Pull high word of X:Y * 8
+    sta RegW
+    sep #$20
+    jsr Sub32
+    rep #$20
     pla
     pla
     sep #$20

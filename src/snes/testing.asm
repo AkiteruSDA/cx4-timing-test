@@ -337,13 +337,11 @@ TimeTestMean:
 CountCycles:
     rep #$20
     lda $05, s ; High word of CX4 overhead
-    pha
-    lda $05, s ; Low word of CX4 overhead
-    pha
+    sta RegW
+    lda $03, s ; Low word of CX4 overhead
+    sta RegV
     jsr Sub32 ; Subtract CX4 overhead from test MC
     rep #$20
-    pla
-    pla ; Overhead overhead
     cpx #$8000
     bcc @positive
     ldy #0 ; Clamp negative result to 0 and finish
@@ -694,8 +692,8 @@ RunTransferRateTest:
     sty TransferBaseLen ; Length of transfer in bytes
     ldy.w TransferTest.shortReg, x
     jsr SumTransfers
-    phx
-    phy
+    phx ; High word of sum
+    phy ; Low word of sum
     rep #$20
     lda $05, s ; Get table pointer
     tax
@@ -704,10 +702,14 @@ RunTransferRateTest:
     sty TransferBaseLen
     ldy.w TransferTest.longReg, x
     jsr SumTransfers
+    rep #$20
+    pla ; Pull low word of sum
+    sta RegV
+    pla ; Pull high word of sum
+    sta RegW
+    sep #$20
     jsr Sub32
     rep #$20
-    pla
-    pla
     pla
     sep #$20
 
@@ -812,8 +814,8 @@ RunTransferLatencyTest:
     ldy.w TransferTest.shortReg, x
     jsr SumTransfers
     jsr ScaleLatencyMCs
-    phx
-    phy
+    phx ; Push high word of scaled MCs
+    phy ; Push low word of scaled MCs
     rep #$20
     lda $05, s ; Get table pointer
     tax
@@ -825,13 +827,17 @@ RunTransferLatencyTest:
     jsr ScaleLatencyMCs
 
     ; Test MC = BaseMC + (long MC - short MC)
+    rep #$20
+    pla ; Low word of scaled MCs
+    sta RegV
+    pla ; High word of scaled MCs
+    sta RegW
+    sep #$20
     jsr Sub32
     pei (BaseMC + 2)
     pei (BaseMC)
     jsr Add32
     rep #$20
-    pla
-    pla
     pla
     pla
     pla

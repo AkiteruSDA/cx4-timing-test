@@ -16,6 +16,8 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
+    RegW             dw ; Register for subroutine params/results
+    RegV             dw ; Register for subroutine params/results
     OverheadMC       dd
     OverheadCacheMC  dd
     NopMC            dd ; (Measured NOP - long overhead MC) / 4
@@ -124,14 +126,20 @@ Start:
     ldx #CX4OverheadLong
     ldy #256
     jsr TimeTestMean
-    phx
-    phy
+    phx ; High word of NOP loop overhead
+    phy ; Low word of NOP loop overhead
 
     ; Get master clocks for NOP test minus overhead
     ; This is used to represent a single cycle but in master clocks
     ldx #CX4NopLong
     ldy #256
     jsr TimeTestMean
+    rep #$20
+    pla ; Pull low word of NOP loop overhead
+    sta RegV
+    pla ; Pull high word of NOP loop overhead
+    sta RegW
+    sep #$20
     jsr Sub32
     jsr Half32
     jsr Half32 ; NOP is run four times more than tests to reduce error
@@ -140,8 +148,6 @@ Start:
     jsr Half32
     sty HalfNopMC
     stx HalfNopMC + 2
-    plx
-    plx
 
     ; Check if NOP is 1 cycle before running tests
     ; Tests timings are relative to NOP
