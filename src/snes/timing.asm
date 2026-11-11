@@ -184,8 +184,8 @@ HVToMasterClocks:
 ; taking into account adjustment for the end being on the next frame.
 ;
 ; Params (Stack offset $01 is return addr)
-; Stack offset $03 - Low word of start
-; Stack offset $05 - High word of start
+; RegW - High word of start
+; RegV - Low word of start
 ; X - High word of end
 ; Y - Low word of end
 ; Result (32-bit)
@@ -195,10 +195,10 @@ MasterClocksDelta:
     rep #$20 ; Set A to 16-bit for this calculation
     tya
     sec ; Set carry tells sbc there's no borrow coming in
-    sbc $03, s ; Low word of end - low word of start
+    sbc RegV ; Low word of end - low word of start
     tay
     txa
-    sbc $05, s ; High word of end - high word of start - borrow from last sbc
+    sbc RegW ; High word of end - high word of start - borrow from last sbc
     tax
     bcs @done ; If carry is set, then there's no borrow, so end and start are on the same frame
     ; If there's a borrow, the end is on the next frame, so we need to add one frame worth of master clocks

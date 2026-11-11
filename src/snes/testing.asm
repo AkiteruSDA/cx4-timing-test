@@ -221,14 +221,18 @@ TimeTest:
     ldx StartH
     ldy StartV
     jsr HVToMasterClocks
-    phx
-    phy
+    phx ; Save high word of start
+    phy ; Save low word of start
     jsr GetLatchedMasterClocks
+    rep #$20
+    pla ; Pull low word of start
+    sta RegV
+    pla ; Pull high word of start
+    sta RegW
+    sep #$20
     jsr MasterClocksDelta
 
     rep #$20 ; Make A 16-bit for these 16-bit pulls
-    pla
-    pla
     pla
     sep #$20
     pla ; An 8-bit pull for dither offset
@@ -560,13 +564,17 @@ TimeTransfer:
     ldx StartH
     ldy StartV
     jsr HVToMasterClocks
-    phx
-    phy
+    phx ; Save high word of start
+    phy ; Save low word of start
     jsr GetLatchedMasterClocks
+    rep #$20
+    pla ; Pull low word of start
+    sta RegV
+    pla ; Pull high word of start
+    sta RegW
+    sep #$20
     jsr MasterClocksDelta
     rep #$20
-    pla
-    pla
     pla
     pla
     sep #$20
