@@ -314,13 +314,12 @@ TimeTestMean:
     sep #$20
     jsr Add32 ; Add TestRuns / 2 to round for Div32
     rep #$20
-    pea 0
+    stz RegW
     lda #TestRuns
-    pha
+    sta RegV
+    sep #$20
     jsr Div32 ; Divide by number of runs to get mean
     rep #$20
-    pla
-    pla ; Pop high and low words of Div32 divisor
     pla ; Pop test size
     pla ; Pop poll dither index
     sep #$20 ; A back to 8-bit
@@ -357,13 +356,12 @@ CountCycles:
     sep #$20
     jsr Add32 ; Add HalfNopMC to round to nearest thousandth since Div32 drops remainder
     rep #$20
-    pei (NopMC + 2)
-    pei (NopMC)
-    jsr Div32 ; ((measured MCs * 1000) + HalfNopMC) / NopMC = thousandths of cycles rounded up
-    rep #$20
-    pla
-    pla
+    lda NopMC + 2
+    sta RegW
+    lda NopMC
+    sta RegV
     sep #$20
+    jsr Div32 ; ((measured MCs * 1000) + HalfNopMC) / NopMC = thousandths of cycles rounded up
     cpx #0
     beq @done
     ldy #$FFFF ; Too large to display if high word is non-zero
@@ -735,13 +733,11 @@ RunTransferRateTest:
     sta RegV
     jsr Add32
     rep #$20
-    pea 0
+    stz RegW
     lda #TransferTestRuns
-    pha
+    sta RegV
+    sep #$20
     jsr Div32
-    rep #$20
-    pla
-    pla
 
     pea 0
     pea 0 ; No overhead because no CX4 code run

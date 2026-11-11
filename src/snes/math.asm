@@ -83,13 +83,13 @@ Double32:
     rts
 
 ; Divide two 32-bit numbers using shift and subtract algorithm
-; X:Y = X:Y / ($05, s):($03, s)
+; X:Y = X:Y / RegW:RegV
 ;
 ; Params
 ; X - High word of dividend
 ; Y - Low word of dividend
-; Stack offset $05 - High word of divisor
-; Stack offset $03 - Low word of divisor
+; RegW - High word of divisor
+; RegV - Low word of divisor
 ; Results
 ; X - High word of quotient
 ; Y - Low word of quotient
@@ -106,8 +106,6 @@ Div32:
     ; Stack offset $03 is remainder high
     ; Stack offset $05 is dividend/quotient low
     ; Stack offset $07 is dividend/quotient high
-    ; Stack offset $0B is divisor low
-    ; Stack offset $0D is divisor high
 
 @loop
     ; Shift remainder and dividend left 1, top dividend bit goes into the remainder
@@ -126,10 +124,10 @@ Div32:
 
     lda $01, s
     sec
-    sbc $0B, s
+    sbc RegV
     tay ; Low word of remainder - divisor, kept in case carry is set
     lda $03, s
-    sbc $0D, s
+    sbc RegW
     bcc @next ; If carry clear, remainder < divisor, so quotient bit stays 0
     ; remainder >= divisor, so subtract it from remainder and set quotient bit
     sta $03, s
@@ -246,12 +244,9 @@ ScaleLatencyMCs:
     sep #$20
     jsr Add32 ; Round to nearest
     rep #$20
-    pea 0
+    stz RegW
     lda #LatencyTestRuns
-    pha
-    jsr Div32
-    rep #$20
-    pla
-    pla
+    sta RegV
     sep #$20
+    jsr Div32
     rts
