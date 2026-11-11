@@ -377,7 +377,9 @@ CountCycles:
 ; X - Test table pointer
 RunTestGroup:
     rep #$20
-    stz WorstDev ; Reset deviation for current group
+    lda #$0000
+    pha ; Initialize cycle count with worst deviation
+    pha ; Initialize worst deviation for current group
     lda.w TestGroup.overhead, x
     pha
     sep #$20
@@ -447,10 +449,11 @@ RunTestGroup:
     eor #$FFFF
     inc a
 +
-    cmp WorstDev
+    cmp $11, s ; Compare to current worst deviation
     bcc +
-    sta WorstDev ; If this is a new worst deviation, store it
-    sty WorstCount ; And store the measured cycle count
+    sta $11, s ; If this is a new worst deviation, store it
+    tya
+    sta $13, s ; And store the measured cycle count
 +
 
     ; Check if we're done with the tests in this set
@@ -468,15 +471,16 @@ RunTestGroup:
     ldx #PassText
     jsr WriteText
     rep #$20
-    lda WorstCount
+    plx
+    plx
+    plx
+    plx
+    plx
+    plx
+    plx
+    pla ; Pull worst cycle count for the current group
     jsr WriteThousandths
     jsr DrawScreen
-    plx
-    plx
-    plx
-    plx
-    plx
-    plx
     rts
 @fail
     plx ; failing test address
@@ -509,6 +513,8 @@ RunTestGroup:
     jsr WriteThousandths
     jsr DrawScreen
     sep #$20
+    plx
+    plx
     plx
     plx
     plx
@@ -576,11 +582,12 @@ TimeTransfer:
 ; X - High word of summed master clocks
 ; Y - Low word of summed master clocks
 SumTransfers:
+    rep #$20 ; Make A 16-bit for this calculation
+    lda #$0000
+    pha ; Save transfer length dither index
     ldx #PollOffsets
     phx ; Save poll dither index
     phy ; Save the register to write to start transfer
-    rep #$20 ; Make A 16-bit for this calculation
-    stz TransferLenIdx ; Reset transfer length dither index
     stz ScanIdx ; Reset scanline dither index
     lda #$0000
     pha ; Sum high word, start at 0
@@ -599,19 +606,19 @@ SumTransfers:
     lda #PollOffsets - 1
 +
     sta $09, s ; Store poll dither index
-    ; Advance the length dither here, (TransferLenIdx + 1) % TransferLenSteps
+    ; Advance the length dither here, (transfer length dither index + 1) % TransferLenSteps
     pha
     cmp #0
     bne ++
-    inc TransferLenIdx
-    lda TransferLenIdx
+    lda $0D, s ; Load transfer length dither index
+    inc a
     cmp TransferLenSteps
     bcc +
-    lda #0
+    lda #$0000
 +
-    sta TransferLenIdx
+    sta $0D, s ; Store transfer length dither index
 ++
-    lda TransferLenIdx
+    lda $0D, s ; Load transfer length dither index
     clc
     adc TransferBaseLen
     sta $7F43
@@ -647,6 +654,7 @@ SumTransfers:
     plx ; Pop sum high word
     pla ; Pop target register
     pla ; Pop poll dither index
+    pla ; Pop transfer length dither index
     sep #$20 ; A back to 8-bit
     rts
 
