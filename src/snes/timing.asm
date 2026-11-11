@@ -183,7 +183,7 @@ HVToMasterClocks:
 ; Calculate the number of master clocks between two points in time,
 ; taking into account adjustment for the end being on the next frame.
 ;
-; Params (Stack offset $01 is return addr)
+; Params
 ; RegW - High word of start
 ; RegV - Low word of start
 ; X - High word of end
