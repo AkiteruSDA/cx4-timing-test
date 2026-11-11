@@ -282,13 +282,12 @@ TimeTestMean:
 
     rep #$20
     lda $06, s
-    pha
-    lda $06, s
-    pha ; Push high and low words of running sum for Add32
+    sta RegW
+    lda $04, s
+    sta RegV
+    sep #$20
     jsr Add32
     rep #$20
-    pla
-    pla ; Discard pushes
     txa
     sta $06, s
     tya
@@ -307,13 +306,15 @@ TimeTestMean:
     tay
     pla ; Pop mean high word
     tax
+    rep #$20
     lda #$0000
-    pha
+    sta RegW
     lda #TestRuns / 2
-    pha
+    sta RegV
+    sep #$20
     jsr Add32 ; Add TestRuns / 2 to round for Div32
     rep #$20
-    pla ; Pull TestRuns / 2, leave high word of 0 for division
+    pea 0
     lda #TestRuns
     pha
     jsr Div32 ; Divide by number of runs to get mean
@@ -348,13 +349,14 @@ CountCycles:
     bra @done
 @positive
     jsr Mult1000
-    pei (HalfNopMC + 2)
-    pei (HalfNopMC)
+    rep #$20
+    lda HalfNopMC + 2
+    sta RegW
+    lda HalfNopMC
+    sta RegV
+    sep #$20
     jsr Add32 ; Add HalfNopMC to round to nearest thousandth since Div32 drops remainder
     rep #$20
-    pla
-    pla
-    sep #$20
     pei (NopMC + 2)
     pei (NopMC)
     jsr Div32 ; ((measured MCs * 1000) + HalfNopMC) / NopMC = thousandths of cycles rounded up
@@ -628,14 +630,13 @@ SumTransfers:
     jsr TimeTransfer
 
     rep #$20
-    lda $05, s
-    pha
-    lda $05, s
-    pha ; Push high and low words of running sum for Add32
+    lda $05, s ; High word of running sum
+    sta RegW
+    lda $03, s ; Low word of running sum
+    sta RegV
+    sep #$20
     jsr Add32
     rep #$20
-    pla
-    pla ; Discard pushes
     txa
     sta $05, s
     tya
@@ -715,22 +716,26 @@ RunTransferRateTest:
 
     ; Scale the difference to 25600 bytes (10 / TransferTestRuns) as expected by CountCycles
     ; (difference * 10 + TransferTestRuns / 2) / TransferTestRuns
-    jsr Double32
-    phx
-    phy
-    jsr Double32
-    jsr Double32
+    jsr Double32 ; * 2
+    phx ; High word of * 2
+    phy ; Low word of * 2
+    jsr Double32 ; * 4
+    jsr Double32 ; * 8
+    rep #$20
+    pla ; Pull low word of * 2
+    sta RegV
+    pla ; Pull high word of * 2
+    sta RegW
+    sep #$20
     jsr Add32
     rep #$20
-    pla
-    pla
     lda #$0000
-    pha
+    sta RegW
     lda #TransferTestRuns >> 1
-    pha
+    sta RegV
     jsr Add32
     rep #$20
-    pla
+    pea 0
     lda #TransferTestRuns
     pha
     jsr Div32
@@ -834,13 +839,15 @@ RunTransferLatencyTest:
     sta RegW
     sep #$20
     jsr Sub32
-    pei (BaseMC + 2)
-    pei (BaseMC)
+    rep #$20
+    lda BaseMC + 2 ; High word of BaseMC
+    sta RegW
+    lda BaseMC ; Low word of BaseMC
+    sta RegV
+    sep #$20
     jsr Add32
     rep #$20
-    pla
-    pla
-    pla
+    pla ; Discard table pointer
     sep #$20
 
     pea 0

@@ -203,13 +203,13 @@ Start:
     ldy NopMC
     jsr Double32
     jsr Double32
-    pei (NopMC + 2)
-    pei (NopMC)
-    jsr Add32
     rep #$20
-    pla
-    pla
+    lda NopMC + 2
+    sta RegW
+    lda NopMC
+    sta RegV
     sep #$20
+    jsr Add32
     stx BaseMC + 2
     sty BaseMC
 

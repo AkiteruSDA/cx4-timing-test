@@ -22,13 +22,13 @@ Sub32:
     rts
 
 ; Add two 32-bit numbers
-; X:Y = X:Y + ($05, s):($03, s)
+; X:Y = X:Y + RegW:RegV
 ;
 ; Params
 ; X - High word of first operand
 ; Y - Low word of first operand
-; Stack offset $05 - High word of second operand
-; Stack offset $03 - Low word of second operand
+; RegW - High word of second operand
+; RegV - Low word of second operand
 ; Results
 ; X - High word of result
 ; Y - Low word of result
@@ -36,10 +36,10 @@ Add32:
     rep #$20 ; Set A to 16-bit for this calculation
     tya
     clc ; Clear carry for adc
-    adc $03, s ; Low word of first + low word of second
+    adc RegV ; Low word of first + low word of second
     tay
     txa
-    adc $05, s ; High word of first + high word of second + carry from last adc
+    adc RegW ; High word of first + high word of second + carry from last adc
     tax
     sep #$20 ; Set A back to 8-bit
     rts
@@ -215,30 +215,38 @@ Mult1000:
 ; X - High word of result
 ; Y - Low word of result
 ScaleLatencyMCs:
+    jsr Double32 ; * 2
+    phx ; High word of * 2
+    phy ; Low word of * 2
+    jsr Double32 ; * 4
+    jsr Double32 ; * 8
+    jsr Double32 ; * 16
+    phx ; High word of * 16
+    phy ; Low word of * 16
     jsr Double32
-    phx
-    phy
-    jsr Double32
-    jsr Double32
-    jsr Double32
-    phx
-    phy
-    jsr Double32
+    rep #$20
+    pla ; Pull low word of * 16
+    sta RegV
+    pla ; Pull high word of * 16
+    sta RegW
+    sep #$20
     jsr Add32
     rep #$20
-    pla
-    pla
+    pla ; Pull low word of * 2
+    sta RegV
+    pla ; Pull high word of * 2
+    sta RegW
+    sep #$20
     jsr Add32
     rep #$20
-    pla
-    pla
     lda #$0000
-    pha
+    sta RegW
     lda #LatencyTestRuns >> 1
-    pha
+    sta RegV
+    sep #$20
     jsr Add32 ; Round to nearest
     rep #$20
-    pla ; Drop low word, keep the 0 high word
+    pea 0
     lda #LatencyTestRuns
     pha
     jsr Div32
