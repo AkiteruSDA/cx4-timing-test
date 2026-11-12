@@ -173,6 +173,7 @@
 ; A - Dither offset * 2 for CX4RunDither (8-bit)
 ; X - address of test to time
 ; Y - Test size
+; RegV - Dither offset * 2 for CX4ScanSync
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
@@ -196,18 +197,7 @@ TimeTest:
     jsr DoPreload
 
     ; Wait for a stepped point in the scanline to start timing
-    rep #$20
-    lda ScanIdx
-    asl a
-    tax
-    lda ScanIdx
-    inc a
-    cmp #ScanOffsets
-    bcc +
-    lda #0
-+
-    sta ScanIdx
-    sep #$20
+    ldx RegV
     jsl CX4ScanSync
 
     lda $03, s ; Get dither offset back from stack
@@ -245,10 +235,11 @@ TimeTest:
 ; Y - Low word of master clocks
 TimeTestMean:
     rep #$20 ; Make A 16-bit for this calculation
+    lda #0
+    pha ; Save scanline dither index
     lda #PollOffsets
     pha
     phy ; Push test size to pass into TimeTest each loop
-    stz ScanIdx ; Reset scanline dither index
     lda #$0000
     pha ; Sum high word, start at 0
     pha ; Sum low word, start at 0
@@ -263,9 +254,20 @@ TimeTestMean:
     ; Stack offset $06 is sum high word, get the mean at the end
     ; Stack offset $08 is test size
     ; Stack offset $0A is poll dither index
+    ; Stack offset $0C is scanline dither index
 
 @loop
     rep #$20
+    lda $0C, s ; Load scanline dither index
+    asl a ; Multiply by 2 for dither table offset
+    sta RegV
+    lda $0C, s ; Load scanline dither index
+    inc a
+    cmp #ScanOffsets
+    bcc +
+    lda #0
++
+    sta $0C, s ; Store scanline dither index
     lda $02, s
     tax
     lda $08, s ; Load test size
@@ -323,6 +325,7 @@ TimeTestMean:
     rep #$20
     pla ; Pop test size
     pla ; Pop poll dither index
+    pla ; Pop scanline dither index
     sep #$20 ; A back to 8-bit
     rts
 
@@ -530,6 +533,7 @@ RunTestGroup:
 ; Params
 ; X - Dither offset * 2 for CX4RunDither
 ; Y - Register to write ($7F47 for DMA, $7F48 for preload)
+; RegV - Dither offset * 2 for CX4ScanSync
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
@@ -538,18 +542,7 @@ TimeTransfer:
     phy ; Save register, GetCurrMasterClocks overwrites Y
 
     ; Wait for a stepped point in the scanline to start timing
-    rep #$20
-    lda ScanIdx
-    asl a
-    tax
-    lda ScanIdx
-    inc a
-    cmp #ScanOffsets
-    bcc +
-    lda #0
-+
-    sta ScanIdx
-    sep #$20
+    ldx RegV
     jsl CX4ScanSync
 
     rep #$20
@@ -586,12 +579,12 @@ TimeTransfer:
 ; Y - Low word of summed master clocks
 SumTransfers:
     rep #$20 ; Make A 16-bit for this calculation
-    lda #$0000
+    lda #0
+    pha ; Save scanline dither index
     pha ; Save transfer length dither index
     ldx #PollOffsets
     phx ; Save poll dither index
     phy ; Save the register to write to start transfer
-    stz ScanIdx ; Reset scanline dither index
     lda #$0000
     pha ; Sum high word, start at 0
     pha ; Sum low word, start at 0
@@ -600,6 +593,16 @@ SumTransfers:
 
 @loop
     rep #$20
+    lda $0D, s ; Load scanline dither index
+    asl a
+    sta RegV
+    lda $0D, s ; Load scanline dither index
+    inc a
+    cmp #ScanOffsets
+    bcc +
+    lda #0
++
+    sta $0D, s ; Store scanline dither index
     lda $07, s ; Load register to write to start transfer
     tay
     lda $09, s ; Load poll dither index
@@ -657,6 +660,7 @@ SumTransfers:
     pla ; Pop target register
     pla ; Pop poll dither index
     pla ; Pop transfer length dither index
+    pla ; Pop scanline dither index
     sep #$20 ; A back to 8-bit
     rts
 

@@ -26,7 +26,6 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     NopMC            dd ; (Measured NOP - long overhead MC) / 4
 
     ; To remove
-    ScanIdx          dw ; Offset into the NOPs used to dither start of timing
     TransferBaseLen  dw
     TransferLenSteps dw
     TransferRuns     dw
