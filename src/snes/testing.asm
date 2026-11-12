@@ -348,20 +348,23 @@ CountCycles:
     bra @done
 @positive
     jsr Mult1000
-    rep #$20
-    lda HalfNopMC + 2
-    sta RegW
-    lda HalfNopMC
-    sta RegV
-    sep #$20
-    jsr Add32 ; Add HalfNopMC to round to nearest thousandth since Div32 drops remainder
+    phx
+    phy
+    ldx NopMC + 2
+    ldy NopMC
+    jsr Half32
+    stx RegW
+    sty RegV
+    ply
+    plx
+    jsr Add32 ; Add half NopMC to round to nearest thousandth since Div32 drops remainder
     rep #$20
     lda NopMC + 2
     sta RegW
     lda NopMC
     sta RegV
     sep #$20
-    jsr Div32 ; ((measured MCs * 1000) + HalfNopMC) / NopMC = thousandths of cycles rounded up
+    jsr Div32 ; ((measured MCs * 1000) + half NopMC) / NopMC = thousandths of cycles rounded up
     cpx #0
     beq @done
     ldy #$FFFF ; Too large to display if high word is non-zero

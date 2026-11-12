@@ -21,7 +21,6 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     OverheadMC       dd
     OverheadCacheMC  dd
     NopMC            dd ; (Measured NOP - long overhead MC) / 4
-    HalfNopMC        dd ; NopMC / 2 for rounding
     ScanIdx          dw ; Offset into the NOPs used to dither start of timing
     ScanPtr          dw ; Address of NOP used to dither start of timing
     StartH           dw ; Latched H position at start of timing
@@ -145,9 +144,6 @@ Start:
     jsr Half32 ; NOP is run four times more than tests to reduce error
     sty NopMC
     stx NopMC + 2
-    jsr Half32
-    sty HalfNopMC
-    stx HalfNopMC + 2
 
     ; Check if NOP is 1 cycle before running tests
     ; Tests timings are relative to NOP
