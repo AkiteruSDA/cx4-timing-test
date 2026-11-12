@@ -197,10 +197,9 @@ TimeTest:
 
     ; Wait for a stepped point in the scanline to start timing
     rep #$20
-    lda #CX4ScanNopsEnd
-    sec
-    sbc ScanIdx
-    sta ScanPtr
+    lda ScanIdx
+    asl a
+    tax
     lda ScanIdx
     inc a
     cmp #ScanOffsets
@@ -540,10 +539,9 @@ TimeTransfer:
 
     ; Wait for a stepped point in the scanline to start timing
     rep #$20
-    lda #CX4ScanNopsEnd
-    sec
-    sbc ScanIdx
-    sta ScanPtr
+    lda ScanIdx
+    asl a
+    tax
     lda ScanIdx
     inc a
     cmp #ScanOffsets

@@ -119,15 +119,22 @@ CX4WRAMCodeEnd:
 
 ; Wait until hblank and then jump to a known position in the scan NOPs
 ; Used to dither start of timing instead of previous tests affecting later measurements
+;
+; Params
+; X - Table index * 2 to select delay for dither
 CX4ScanSync:
 -   bit $4212
     bvs -
 -   bit $4212
     bvc - ; Wait until hblank
-    jmp (ScanPtr) ; Jump into nops
+    jmp (CX4ScanTable, x) ; Jump into nops
 CX4ScanNops:
     .REPT ScanOffsets - 1
     nop
     .ENDR
 CX4ScanNopsEnd:
     rtl
+CX4ScanTable:
+    .REPT ScanOffsets INDEX k
+    .dw CX4ScanNopsEnd - k
+    .ENDR

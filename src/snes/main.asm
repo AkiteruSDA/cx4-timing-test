@@ -27,7 +27,6 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
     ; To remove
     ScanIdx          dw ; Offset into the NOPs used to dither start of timing
-    ScanPtr          dw ; Address of NOP used to dither start of timing
     TransferBaseLen  dw
     TransferLenSteps dw
     TransferRuns     dw
