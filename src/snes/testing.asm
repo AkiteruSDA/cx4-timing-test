@@ -137,6 +137,8 @@
 .STRUCT TransferTest
     text     dw
     tile     dw
+    runs     dw
+    lenSteps dw
     shortReg dw
     shortLen dw
     longReg  dw
@@ -145,6 +147,8 @@
 .DSTRUCT DMATest INSTANCEOF TransferTest VALUES
     text:     .dw DMAText
     tile:     .dw $0302
+    runs:     .dw TransferTestRuns
+    lenSteps: .dw 3
     shortReg: .dw $7F47
     shortLen: .dw 256
     longReg:  .dw $7F47
@@ -153,6 +157,8 @@
 .DSTRUCT DMAProgTest INSTANCEOF TransferTest VALUES
     text:     .dw DMAProgText
     tile:     .dw $0342
+    runs:     .dw LatencyTestRuns
+    lenSteps: .dw 1
     shortReg: .dw $7F4F
     shortLen: .dw 0 ; Not a real transfer, just starting a program
     longReg:  .dw $7F47
@@ -161,6 +167,8 @@
 .DSTRUCT PreloadTest INSTANCEOF TransferTest VALUES
     text:     .dw PreloadText
     tile:     .dw $0382
+    runs:     .dw LatencyTestRuns
+    lenSteps: .dw 1
     shortReg: .dw $7F4F
     shortLen: .dw 0
     longReg:  .dw $7F48
@@ -570,26 +578,42 @@ TimeTransfer:
     sep #$20
     rts
 
-; Run a transfer TestRuns times with dither and sum the master clocks
+; Run transfers with dither and sum the master clocks
+; Number of transfers to run comes from the test struct
 ;
 ; Params
-; Y - Register to write ($7F47 for DMA, $7F48 for preload)
+; X - Transfer test table pointer
+; Carry - Clear for short transfer, set for long transfer
 ; Results (32-bit)
 ; X - High word of summed master clocks
 ; Y - Low word of summed master clocks
 SumTransfers:
     rep #$20 ; Make A 16-bit for this calculation
+    lda.w TransferTest.lenSteps, x
+    pha ; Push length dither steps
+    bcs @long
+    lda.w TransferTest.shortLen, x
+    pha ; Base length
+    lda.w TransferTest.shortReg, x
+    tay
+    bra +
+@long
+    lda.w TransferTest.longLen, x
+    pha ; Base length
+    lda.w TransferTest.longReg, x
+    tay
++
     lda #0
-    pha ; Save scanline dither index
-    pha ; Save transfer length dither index
-    ldx #PollOffsets
-    phx ; Save poll dither index
-    phy ; Save the register to write to start transfer
-    lda #$0000
-    pha ; Sum high word, start at 0
-    pha ; Sum low word, start at 0
-    lda TransferRuns ; Remaining runs
-    pha
+    pha ; Scanline dither index
+    pha ; Transfer length dither index
+    lda #PollOffsets
+    pha ; Poll dither index
+    phy ; CX4 register to start transfer
+    lda #0
+    pha ; Sum high word
+    pha ; Sum low word
+    lda.w TransferTest.runs, x
+    pha ; Remaining runs
 
 @loop
     rep #$20
@@ -612,13 +636,13 @@ SumTransfers:
     lda #PollOffsets - 1
 +
     sta $09, s ; Store poll dither index
-    ; Advance the length dither here, (transfer length dither index + 1) % TransferLenSteps
+    ; Advance the length dither here, (transfer length dither index + 1) % transfer length steps
     pha
     cmp #0
     bne ++
     lda $0D, s ; Load transfer length dither index
     inc a
-    cmp TransferLenSteps
+    cmp $13, s ; Compare with transfer length steps
     bcc +
     lda #$0000
 +
@@ -626,7 +650,7 @@ SumTransfers:
 ++
     lda $0D, s ; Load transfer length dither index
     clc
-    adc TransferBaseLen
+    adc $11, s ; Transfer base length
     sta $7F43
     pla
 
@@ -661,6 +685,8 @@ SumTransfers:
     pla ; Pop poll dither index
     pla ; Pop transfer length dither index
     pla ; Pop scanline dither index
+    pla ; Pop base length
+    pla ; Pop transfer dither steps
     sep #$20 ; A back to 8-bit
     rts
 
@@ -688,17 +714,7 @@ RunTransferRateTest:
     phy ; Push tile offset after WriteText to print result
     phx
 
-    ; Set up length dither for this transfer test
-    rep #$20
-    lda #TransferTestRuns
-    sta TransferRuns
-    lda #3
-    sta TransferLenSteps
-    sep #$20
-
-    ldy.w TransferTest.shortLen, x
-    sty TransferBaseLen ; Length of transfer in bytes
-    ldy.w TransferTest.shortReg, x
+    clc ; Clear carry for short side
     jsr SumTransfers
     phx ; High word of sum
     phy ; Low word of sum
@@ -706,9 +722,7 @@ RunTransferRateTest:
     lda $05, s ; Get table pointer
     tax
     sep #$20
-    ldy.w TransferTest.longLen, x
-    sty TransferBaseLen
-    ldy.w TransferTest.longReg, x
+    sec ; Set carry for long side
     jsr SumTransfers
     rep #$20
     pla ; Pull low word of sum
@@ -817,17 +831,7 @@ RunTransferLatencyTest:
     phy ; Push tile offset after WriteText to print result
     phx
 
-    ; Set up length dither for this transfer test
-    rep #$20
-    lda #LatencyTestRuns
-    sta TransferRuns
-    lda #1 ; Both transfer lengths should be the same, so no length dither needed
-    sta TransferLenSteps
-    sep #$20
-
-    ldy.w TransferTest.shortLen, x
-    sty TransferBaseLen ; Length of transfer in bytes
-    ldy.w TransferTest.shortReg, x
+    clc ; Clear carry for short side
     jsr SumTransfers
     jsr ScaleLatencyMCs
     phx ; Push high word of scaled MCs
@@ -836,9 +840,7 @@ RunTransferLatencyTest:
     lda $05, s ; Get table pointer
     tax
     sep #$20
-    ldy.w TransferTest.longLen, x
-    sty TransferBaseLen
-    ldy.w TransferTest.longReg, x
+    sec ; Set carry for long side
     jsr SumTransfers
     jsr ScaleLatencyMCs
 

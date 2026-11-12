@@ -24,11 +24,6 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     OverheadMC       dd
     OverheadCacheMC  dd
     NopMC            dd ; (Measured NOP - long overhead MC) / 4
-
-    ; To remove
-    TransferBaseLen  dw
-    TransferLenSteps dw
-    TransferRuns     dw
 .ende
 
 .bank 0
