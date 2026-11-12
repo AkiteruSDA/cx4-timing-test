@@ -218,8 +218,6 @@ TimeTest:
     sep #$20
     lda $01, s ; Get CX4 PC back from stack
     jsl WRAMRunDither
-    ldx StartH
-    ldy StartV
     jsr HVToMasterClocks
     phx ; Save high word of start
     phy ; Save low word of start
@@ -564,8 +562,6 @@ TimeTransfer:
     sep #$20
     jsl WRAMTransfer
     cli
-    ldx StartH
-    ldy StartV
     jsr HVToMasterClocks
     phx ; Save high word of start
     phy ; Save low word of start
