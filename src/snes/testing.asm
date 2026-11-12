@@ -502,9 +502,9 @@ RunTestGroup:
     pha
     pha ; Reserve 3 bytes on stack for hex strings
     lda $04, s ; Load failing opcode from stack
-    jsr ByteToHexStr ; Convert failing opcode to hex string
     tsx
-    inx ; Transfer byte string address in stack to X to write text
+    inx ; Address of reserved space for ByteToHexStr
+    jsr ByteToHexStr ; Convert failing opcode to hex string
     jsr WriteText
     ldx #SpaceText
     jsr WriteText

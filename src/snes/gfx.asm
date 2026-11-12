@@ -9,35 +9,32 @@ HexDigits:
 ;
 ; Params
 ; A - Byte to convert
-; Stack offsets $03-05 - Reserved space for hex string
+; X - Destination address
 ; Results
-; Stack offset $03 - Char for high nibble
-; Stack offset $04 - Char for low nibble
-; Stack offset $05 - Terminator
+; X - Destination address
+; Destination address - 2-byte string + 1-byte terminator
 ByteToHexStr:
+    phy
     pha ; Push A to use for both nibbles
-    phx ; Push X to avoid clobbering it, these pushes move reserved stack space to $06-08
     rep #$20
     and #$000F ; Get low nibble
-    tax
+    tay
     sep #$20
-    lda.w HexDigits, x ; Lookup low nibble character
-    sta $07, s
-    lda $03, s ; Get original byte to convert
+    lda.w HexDigits, y ; Lookup low nibble character
+    sta 1, x ; Set low nibble char
+    pla
     lsr a
     lsr a
     lsr a
     lsr a
     rep #$20
     and #$000F ; Get high nibble (shifted right four times)
-    tax
+    tay
     sep #$20
-    lda.w HexDigits, x ; Lookup high nibble character
-    sta $06, s
-    lda #0
-    sta $08, s ; Set terminator
-    plx
-    pla
+    lda.w HexDigits, y ; Lookup high nibble character
+    sta 0, x ; Set high nibble char
+    stz 2, x ; Set terminator
+    ply
     rts
 
 SetupVRAM:
