@@ -794,13 +794,19 @@ RunTransferRateTest:
 ;
 ; Params
 ; X - Test table pointer
+; RegW - High word of base MC
+; RegV - Low word of base MC
 ; Carry - Clear to skip test
 ; Results
 ; Carry - Set if test passed
 RunTransferLatencyTest:
+    rep #$20
+    lda RegW
+    pha ; Save high word of base MC
+    lda RegV
+    pha ; Save low word of base MC
     phx ; Save the table pointer
     ldy.w TransferTest.tile, x
-    rep #$20
     lda.w TransferTest.text, x
     tax
     sep #$20
@@ -838,7 +844,7 @@ RunTransferLatencyTest:
     jsr SumTransfers
     jsr ScaleLatencyMCs
 
-    ; Test MC = BaseMC + (long MC - short MC)
+    ; Test MC = base MC + (long MC - short MC)
     rep #$20
     pla ; Low word of scaled MCs
     sta RegV
@@ -847,17 +853,15 @@ RunTransferLatencyTest:
     sep #$20
     jsr Sub32
     rep #$20
-    lda BaseMC + 2 ; High word of BaseMC
-    sta RegW
-    lda BaseMC ; Low word of BaseMC
+    lda $05, s ; Load low word of base MC
     sta RegV
+    lda $07, s ; Load high word of base MC
+    sta RegW
     sep #$20
     jsr Add32
     rep #$20
     pla ; Discard table pointer
-    sep #$20
 
-    rep #$20
     stz RegW
     stz RegV ; No overhead because no CX4 code run
     sep #$20
@@ -865,6 +869,8 @@ RunTransferLatencyTest:
     rep #$20
     tya
     ply ; Tile offset
+    plx
+    plx ; Discard base MC
     pha ; Save count for printing
     sec
     sbc #5000
@@ -890,6 +896,8 @@ RunTransferLatencyTest:
     clc
     rts
 @skip
+    plx
+    plx
     ldx #SkippedText
     jsr WriteText
     jsr DrawScreen

@@ -16,11 +16,16 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
 
 ; Persisting data
 .enum $0000
-    RegW             dw ; Register for subroutine params/results
-    RegV             dw ; Register for subroutine params/results
+    ; Registers for subroutine params/results
+    RegW             dw
+    RegV             dw
+
+    ; Calibration values
     OverheadMC       dd
     OverheadCacheMC  dd
     NopMC            dd ; (Measured NOP - long overhead MC) / 4
+
+    ; To remove
     ScanIdx          dw ; Offset into the NOPs used to dither start of timing
     ScanPtr          dw ; Address of NOP used to dither start of timing
     StartH           dw ; Latched H position at start of timing
@@ -28,7 +33,6 @@ VBlank: ; Needed to satisfy interrupt definition in "header.inc"
     TransferBaseLen  dw
     TransferLenSteps dw
     TransferRuns     dw
-    BaseMC           dd
 .ende
 
 .bank 0
@@ -206,17 +210,27 @@ Start:
     sta RegV
     sep #$20
     jsr Add32
-    stx BaseMC + 2
-    sty BaseMC
+    phx ; Save high word of base MC
+    phy ; Save low word of base MC
 
     ldx #(CX4DMACompare - CX4ProgramsBase) >> 9
     ldy #512
     jsr DoPreload
     sec
+    rep #$20
+    lda $01, s ; Load low word of base MC
+    sta RegV
+    lda $03, s ; Load high word of base MC
+    sta RegW
+    sep #$20
     ldx #DMAProgTest
     jsr RunTransferLatencyTest
 
     sec
+    ply ; Pull low word of base MC
+    sty RegV
+    plx ; Pull high word of base MC
+    stx RegW
     ldx #PreloadTest
     jsr RunTransferLatencyTest
     stz $7F4C ; Unlock both cache pages
