@@ -505,7 +505,7 @@ RunTestGroup:
     adc $0B, s ; Get offset for failing opcode
     tax
     sep #$20
-    lda.w CX4TestInst - CX4Overhead + 1, x
+    lda.w CX4LoopBody - CX4Overhead + 1, x
     pha ; Save opcode
     ldx #FailText
     jsr WriteText

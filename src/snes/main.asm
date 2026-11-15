@@ -78,7 +78,7 @@ Start:
 
     ; Check that preload loads the selected page
     ; A poll count above 3 means the page was only loaded at runtime
-    ldx #(CX4PreloadHalt - CX4ProgramsBase) >> 9
+    ldx #(CX4Halt - CX4ProgramsBase) >> 9
     ldy #256
     jsr DoPreload
     lda #0
@@ -204,7 +204,7 @@ Start:
     phx ; Save high word of base MC
     phy ; Save low word of base MC
 
-    ldx #(CX4DMACompare - CX4ProgramsBase) >> 9
+    ldx #(CX4TransferCompare - CX4ProgramsBase) >> 9
     ldy #512
     jsr DoPreload
     sec

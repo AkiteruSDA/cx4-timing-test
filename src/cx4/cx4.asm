@@ -10,15 +10,15 @@
 .define CX4UnitFiller "halt"
 
 .MACRO Repeat
-    .REPT \1
+.REPT \1
     \2
-    .IF CX4HasUnitFiller == 1
+.IF CX4HasUnitFiller == 1
     CX4UnitFiller
-    .ENDIF
-    .IF CX4HasUnitFiller == 2
+.ENDIF
+.IF CX4HasUnitFiller == 2
     jmp.f ((CADDR + 2) & $1FF) / 2 ; Far jump hack, jump to the next PC, on page P
-    .ENDIF
-    .ENDR
+.ENDIF
+.ENDR
 .ENDM
 
 .define CX4ProgramAddr CX4ProgramsPage*512
@@ -26,22 +26,22 @@
 .define CX4LoopShift 0
 
 .MACRO Test
-    .IF CX4ProgramSize >= 512
+.IF CX4ProgramSize >= 512
     .redefine CX4ProgramAddr, (CX4ProgramAddr + 511) & $FFFE00
-    .ENDIF
+.ENDIF
 .org CX4ProgramAddr
     ; Optional label for starting groups of tests
     ; Need to be after .org
-    .IF NARGS > 3
+.IF NARGS > 3
 \4:
-    .ENDIF
+.ENDIF
 
     ; Basic loop for testing cycle counts
     ld a, $FF
-    .IF CX4LoopShift > 0
+.IF CX4LoopShift > 0
     shl a, CX4LoopShift
     or a, (1 << CX4LoopShift) - 1
-    .ENDIF
+.ENDIF
     .dw $F060 ; swap a, r0 ; Store counter in R0 so that instruction can use A
     ; NOTE: WLA-DX apparently has no way to use $58 register in ld reg? It becomes an immediate
     .dw $6058 ; ld a, $58 ; $58 is a fixed register always containing #$008000
@@ -57,36 +57,34 @@
     nop
 .ENDIF
 .IF CX4ProgramAddr == CX4ProgramsPage*512
-CX4TestInst: ; Set label for the inst so we can print it on fail
+CX4LoopBody: ; Set label for the loop body so the opcode can be printed on fail
 .ENDIF
     Repeat \1, \2
     .dw $F060 ; swap a, r0
     sub a, 1
     .dw $F060 ; swap a, r0 ; Decrement loop counter
     jmp ge, CX4PC(-) ; Loop again if carry is set (A was greater than or equal/GE to 0)
-    halt ; Trigger IRQ since test is finished
+    halt ; All CX4 programs must end with halt
 +
-    rts
+    rts ; rts used for the jsr+rts test
     .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize
 .ENDM
 
 .MACRO CacheTest
-    .IF CX4ProgramSize >= 512
+.IF CX4ProgramSize >= 512
     .redefine CX4ProgramAddr, (CX4ProgramAddr + 511) & $FFFE00
-    .ENDIF
+.ENDIF
 .org CX4ProgramAddr
     ; Optional label for starting groups of tests
     ; Need to be after .org
-    .IF NARGS > 1
+.IF NARGS > 1
 \2:
-    .ENDIF
-
+.ENDIF
     ; Padding to ensure overhead for the cache test isn't shorter than the longest dither
     ld a, $FF
 -
     sub a, 1
     jmp ge, CX4PC(-)
-
     Repeat 50, \1
     halt
     .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize
@@ -197,7 +195,7 @@ CX4NotTakenJSRTestsEnd:
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) + 2", CX4CacheMissTest
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
 CX4CacheMissTestEnd:
-    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1" ; This is only cached at runtime, so it can pass the end label
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1" ; This program is only cached on miss at runtime, so it can pass the end label
 
 .redefine CX4ProgramAddr, (CX4ProgramAddr + 1023) & $FFFC00 ; Tests with 2 pages need to be aligned to 1024 for the ld p formula
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4CacheMissOverhead
@@ -209,11 +207,9 @@ CX4Halt:
     halt
 
 .org CX4ProgramAddr + 512
-CX4PreloadHalt:
-    halt
-
-.org CX4ProgramAddr + 1024
-CX4DMACompare:
+; This program takes 2560 cycles to run
+; This matches the cycle count of a 512-byte DMA or preload
+CX4TransferCompare:
     ld a, $FF
 -
     nop
