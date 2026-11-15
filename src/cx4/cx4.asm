@@ -157,8 +157,18 @@ CX4NotTakenJumpTestsEnd:
     Test 100, "skippl", "cmp a, $02"
 CX4NotTakenSkipTestsEnd:
 
-.redefine CX4HasUnitFiller, 1
+    Test 100, "jsr CX4PC(+)", "nop", CX4TakenJSRRTSTests
+    Test 100, "jsr ge, CX4PC(+)", "cmp a, $00"
+    Test 100, "jsr mi, CX4PC(+)", "cmp a, $02"
+CX4TakenJSRRTSTestsEnd:
+
+    Test 100, "jsr ge, CX4PC(+)", "cmp a, $02", CX4NotTakenJSRTests
+    Test 100, "jsr mi, CX4PC(+)", "cmp a, $00"
+CX4NotTakenJSRTestsEnd:
+
 .redefine CX4ProgramSize, 512
+
+.redefine CX4HasUnitFiller, 1
     Test 100, "skipeq", "cmp a, $01", CX4TakenSkipTests
     Test 100, "skipge", "cmp a, $00"
     Test 100, "skipmi", "cmp a, $02"
@@ -169,38 +179,26 @@ CX4TakenSkipTestsEnd:
     Test 100, ".dw $612E", "nop", CX4BusReadTests ; ld mdr, $2E: WLA-DX currently assembles this to an immediate
 CX4BusReadTestsEnd:
 
-.redefine CX4ProgramAddr, (CX4ProgramAddr + 1023) & $FFFC00 ; Tests with 2 pages need to be aligned to 1024 for the ld p formula
-.redefine CX4HasUnitFiller, 2 ; Writes back and forth long jumps across pages
-    Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", "nop", CX4FarJumpTests
-    Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1" ; Two pages for one test, since they jump back and forth
-CX4FarJumpTestsEnd:
+.redefine CX4ProgramAddr, (CX4ProgramAddr + 1023) & $FFFC00 ; Tests that jump across pages need to be aligned to 1024 for the ld p formula
 
 .redefine CX4HasUnitFiller, 0
     Test 100, "jsr.f CX4PC(+)", "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4FarJSRRTSTests
     Test 100, "jsr.f CX4PC(+)", "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1" ; + here is the rts after the halt
 CX4FarJSRRTSTestsEnd:
 
-.redefine CX4ProgramSize, 256
-    Test 100, "jsr CX4PC(+)", "nop", CX4TakenJSRRTSTests
-    Test 100, "jsr ge, CX4PC(+)", "cmp a, $00"
-    Test 100, "jsr mi, CX4PC(+)", "cmp a, $02"
-CX4TakenJSRRTSTestsEnd:
-
-    Test 100, "jsr ge, CX4PC(+)", "cmp a, $02", CX4NotTakenJSRTests
-    Test 100, "jsr mi, CX4PC(+)", "cmp a, $00"
-CX4NotTakenJSRTestsEnd:
-
 .redefine CX4HasUnitFiller, 2
-.redefine CX4ProgramSize, 512
+    Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", "nop", CX4FarJumpTests
+    Test 100, "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1" ; Two pages for one test, since they jump back and forth
+CX4FarJumpTestsEnd:
+
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4CacheMissOverhead
+    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
+CX4CacheMissOverheadEnd:
+
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) + 2", CX4CacheMissTest
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
 CX4CacheMissTestEnd:
     CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1" ; This program is only cached on miss at runtime, so it can pass the end label
-
-.redefine CX4ProgramAddr, (CX4ProgramAddr + 1023) & $FFFC00 ; Tests with 2 pages need to be aligned to 1024 for the ld p formula
-    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) ~ 1", CX4CacheMissOverhead
-    CacheTest "ld p, ((CADDR - CX4ProgramsBase) >> 9) - 1"
-CX4CacheMissOverheadEnd:
 
 .org CX4ProgramAddr
 CX4Halt:
