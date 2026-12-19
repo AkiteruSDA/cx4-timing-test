@@ -85,7 +85,7 @@ CX4LoopBody: ; Set label for the loop body so the opcode can be printed on fail
 -
     sub a, 1
     jmp ge, CX4PC(-)
-    Repeat 50, \1
+    Repeat CacheMissesPerRun, \1
     halt
     .redefine CX4ProgramAddr, CX4ProgramAddr + CX4ProgramSize
 .ENDM

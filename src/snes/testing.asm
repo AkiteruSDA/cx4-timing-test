@@ -5,7 +5,7 @@
     start  dw
     end    dw
     cycles dw
-    extra  dw
+    extra  dw ; Extra CX4 cycles per run, subtracted from the result
     size   dw
     instOffset dw
     overhead dw
@@ -104,7 +104,7 @@
     start:  .dw CX4FarJumpTests
     end:    .dw CX4FarJumpTestsEnd
     cycles: .dw 3000
-    extra:  .dw 1000 ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
+    extra:  .dw UnitsPerRun ; Using alternating ld p instructions in the tests to swap pages, so we subtract those out
     size:   .dw 1024
     instOffset: .dw 2 ; Offset for printing the correct opcode on fail
     overhead: .dw OverheadMC
@@ -126,7 +126,7 @@
     start:  .dw CX4CacheMissTest
     end:    .dw CX4CacheMissTestEnd
     cycles: .dw 5000
-    extra:  .dw 0
+    extra:  .dw CacheMissPenalty * CacheMissesPerRun
     size:   .dw 1024
     instOffset: .dw 0
     overhead: .dw OverheadCacheMC
@@ -389,8 +389,49 @@ RunTestGroup:
     lda #$0000
     pha ; Initialize cycle count with worst deviation
     pha ; Initialize worst deviation for current group
+    phx ; Save the table pointer
+
+    ; Calculate overhead for CountCycles = overhead MC + extra cycles in MC
+    ; extra MC = (extra * NopMC + UnitsPerRun / 2) / UnitsPerRun
+    lda NopMC
+    sta RegV
+    lda NopMC + 2
+    sta RegW
+    ldy.w TestGroup.extra, x
+    ldx #0
+    sep #$20
+    jsr Mult32
+    rep #$20
+    stz RegW
+    lda #UnitsPerRun / 2
+    sta RegV
+    sep #$20
+    jsr Add32
+    rep #$20
+    lda #UnitsPerRun
+    sta RegV
+    sep #$20
+    jsr Div32
+    rep #$20
+    phx ; High word of extra MC
+    phy ; Low word of extra MC
+    lda $05, s ; Get table pointer
+    tax
     lda.w TestGroup.overhead, x
-    pha
+    tax ; Address of overhead MC minus extra
+    lda.w $0000, x
+    sta RegV
+    lda.w $0002, x
+    sta RegW
+    ply ; Low word of extra MC
+    plx ; High word of extra MC
+    sep #$20
+    jsr Add32
+    rep #$20
+    pla ; Pull the table pointer
+    phx ; Push high word of overhead + extra MC
+    phy ; Push low word of overhead + extra MC
+    tax
     sep #$20
     phx ; Save the table pointer
     ldy.w TestGroup.tile, x
@@ -403,8 +444,6 @@ RunTestGroup:
     plx ; Get table pointer back to push rest of data
     rep #$20
     lda.w TestGroup.instOffset, x
-    pha
-    lda.w TestGroup.extra, x
     pha
     lda.w TestGroup.size, x
     pha
@@ -419,32 +458,19 @@ RunTestGroup:
     tya
 @testLoop
     ; Run the test
-    tay
-    lda $0F, s ; Address of calculated overhead MC
     tax
-    lda.w $0002, x
-    pha ; Push high word of overhead MC for CountCycles
-    lda.w $0000, x
-    pha ; Push low word of overhead MC for CountCycles
-    tyx
-    lda $0D, s ; Load test size
+    lda $09, s ; Load test size
     tay
     jsr TimeTestMean
     rep #$20
-    pla ; Pop low word of overhead MC
+    lda $0D, s ; Low word of overhead + extra MC
     sta RegV
-    pla ; Pop high word of overhead MC
+    lda $0F, s ; High word of overhead + extra MC
     sta RegW
     sep #$20
     jsr CountCycles
     rep #$20
     tya
-    sec
-    sbc $0B, s ; Subtract extra thousandths
-    bcs +
-    lda #0 ; Clamp to 0 if negative
-+
-    tay
     sec
     sbc $05, s ; Subtract expected thousandths
     clc
@@ -502,7 +528,7 @@ RunTestGroup:
     rep #$20
     txa
     clc
-    adc $0B, s ; Get offset for failing opcode
+    adc $09, s ; Get offset for failing opcode
     tax
     sep #$20
     lda.w CX4LoopBody - CX4Overhead + 1, x

@@ -82,6 +82,54 @@ Double32:
     sep #$20 ; Set A back to 8-bit
     rts
 
+; Multiply two 32-bit numbers using shift and add algorithm
+; X:Y = X:Y * RegW:RegV
+;
+; Params
+; X - High word of first operand
+; Y - Low word of first operand
+; RegW - High word of second operand
+; RegV - Low word of second operand
+; Results
+; X - High word of result
+; Y - Low word of result
+Mult32:
+    rep #$20 ; Make A 16-bit
+    phx
+    phy
+    lda #32 ; One loop per bit
+    pha
+    ldx #0
+    ldy #0 ; X:Y is running product
+
+    ; Stack offset $01 is loop counter
+    ; Stack offset $03 is multiplier low
+    ; Stack offset $05 is multiplier high
+
+@loop
+    jsr Double32
+    rep #$20
+    lda $03, s
+    asl a
+    sta $03, s
+    lda $05, s
+    rol a
+    sta $05, s
+    bcc @next
+    jsr Add32
+    rep #$20
+@next
+    lda $01, s
+    dec a
+    sta $01, s
+    bne @loop
+
+    pla
+    pla
+    pla
+    sep #$20
+    rts
+
 ; Divide two 32-bit numbers using shift and subtract algorithm
 ; X:Y = X:Y / RegW:RegV
 ;
