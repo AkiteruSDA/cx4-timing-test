@@ -15,9 +15,12 @@
 .define ScanOffsets 97
 .define TransferTestRuns PollOffsets * ScanOffsets ; Every poll/scanline offset pair once
 .define LatencyTestRuns TransferTestRuns * 4
-.define CacheMissPenalty 7
+.define CacheMissOverhead 7
 .define UnitsPerRun 256 * 100
 .define CacheMissesPerRun 50
+.define DMAOverheadVsProg 1 ; Extra cycles of start overhead for DMA
+.define PreloadOverheadVsProg 3 ; Extra cycles of start overhead for preload
+.define TransferComparePC 18 ; Covers variable start PC for transfer length dither
 
 ; Addresses
 .define TextBuffer $1000 ; WRAM buffer for text before copying to BG3 tilemap

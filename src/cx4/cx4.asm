@@ -205,9 +205,12 @@ CX4Halt:
     halt
 
 .org CX4ProgramAddr + 512
-; This program takes 2560 cycles to run
+; This program takes 2560 cycles from PC TransferComparePC to run
 ; This matches the cycle count of a 512-byte DMA or preload
 CX4TransferCompare:
+.REPT TransferComparePC
+    nop
+.ENDR
     ld a, $FF
 -
     nop

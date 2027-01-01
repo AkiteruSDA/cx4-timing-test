@@ -101,19 +101,19 @@ CX4RunCount:
     bvs -
     rtl
 
-; Start a DMA or cache preload to the CX4
+; Start a comparison program, DMA, or cache preload to the CX4
 ;
 ; Params
+; A - Value to write to start register
 ; X - Table index * 2 to select delay for dither
-; Y - Register to write ($7F47 for DMA, $7F48 for preload)
+; Y - Register to write ($7F4F for comparison program, $7F47 for DMA, $7F48 for preload)
 ; Results
 ; X - Latched H value at start
 ; Y - Latched V value at start
 CX4Transfer:
     sei
-    lda $2137 ; Latch H/V to avoid measuring unnecessary cycles
-    lda.b #0 ; DMA dest bank or preload cache page, always 0
-    sta.w $0000, y ; Start DMA/preload
+    bit $2137 ; Latch H/V to avoid measuring unnecessary cycles
+    sta.w $0000, y ; Start program/DMA/preload
     jmp (WRAMRunDitherTable, x) ; Busy flag polling and jsr happens after the dither shared with CX4RunDither
 CX4WRAMCodeEnd:
 

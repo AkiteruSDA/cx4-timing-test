@@ -126,7 +126,7 @@
     start:  .dw CX4CacheMissTest
     end:    .dw CX4CacheMissTestEnd
     cycles: .dw 5000
-    extra:  .dw CacheMissPenalty * CacheMissesPerRun
+    extra:  .dw CacheMissOverhead * CacheMissesPerRun
     size:   .dw 1024
     instOffset: .dw 0
     overhead: .dw OverheadCacheMC
@@ -143,6 +143,7 @@
     shortLen dw
     longReg  dw
     longLen  dw
+    progPC   dw
 .ENDST
 .DSTRUCT DMATest INSTANCEOF TransferTest VALUES
     text:     .dw DMAText
@@ -153,16 +154,18 @@
     shortLen: .dw 256
     longReg:  .dw $7F47
     longLen:  .dw 2816
+    progPC:   .dw 0
 .ENDST
 .DSTRUCT DMAProgTest INSTANCEOF TransferTest VALUES
     text:     .dw DMAProgText
     tile:     .dw $0342
     runs:     .dw LatencyTestRuns
-    lenSteps: .dw 1
+    lenSteps: .dw 4
     shortReg: .dw $7F4F
     shortLen: .dw 0 ; Not a real transfer, just starting a program
     longReg:  .dw $7F47
     longLen:  .dw 512
+    progPC:   .dw TransferComparePC - DMAOverheadVsProg
 .ENDST
 .DSTRUCT PreloadTest INSTANCEOF TransferTest VALUES
     text:     .dw PreloadText
@@ -173,6 +176,7 @@
     shortLen: .dw 0
     longReg:  .dw $7F48
     longLen:  .dw 0 ; Preload is always 512 bytes
+    progPC:   .dw TransferComparePC - PreloadOverheadVsProg
 .ENDST
 
 ; Get master clocks for a given CX4 test, including overhead
@@ -565,13 +569,15 @@ RunTestGroup:
 ; Get master clocks for a CX4 DMA or preload, including setup
 ;
 ; Params
+; A - Value to write to start register
 ; X - Dither offset * 2 for CX4RunDither
-; Y - Register to write ($7F47 for DMA, $7F48 for preload)
+; Y - Register to write ($7F4F for program, $7F47 for DMA, $7F48 for preload)
 ; RegV - Dither offset * 2 for CX4ScanSync
 ; Results (32-bit)
 ; X - High word of master clocks
 ; Y - Low word of master clocks
 TimeTransfer:
+    pha ; Save value to write to start register
     phx ; Save dither offset, GetCurrMasterClocks overwrites X
     phy ; Save register, GetCurrMasterClocks overwrites Y
 
@@ -585,6 +591,7 @@ TimeTransfer:
     lda $03, s ; Get dither offset
     tax
     sep #$20
+    lda $05, s ; Value to write to the start register
     jsl WRAMTransfer
     cli
     jsr HVToMasterClocks
@@ -602,6 +609,7 @@ TimeTransfer:
     pla
     pla
     sep #$20
+    pla
     rts
 
 ; Run transfers with dither and sum the master clocks
@@ -615,6 +623,8 @@ TimeTransfer:
 ; Y - Low word of summed master clocks
 SumTransfers:
     rep #$20 ; Make A 16-bit for this calculation
+    lda.w TransferTest.progPC, x
+    pha ; Push program start PC (used if the short side starts a program)
     lda.w TransferTest.lenSteps, x
     pha ; Push length dither steps
     bcs @long
@@ -678,10 +688,26 @@ SumTransfers:
     clc
     adc $11, s ; Transfer base length
     sta $7F43
-    pla
 
+    pla
     asl a ; Multiply by 2 for dither table offset
     tax
+    lda $07, s ; Load start transfer register
+    cmp #$7F4F
+    bne +
+    lda $0B, s ; Transfer length dither index
+    asl a
+    asl a
+    clc
+    adc $0B, s ; Length dither index * 5
+    ; Base PC - A
+    eor #$FFFF
+    sec
+    adc $13, s ; Program start PC - length dither index * 5
+    bra ++
++
+    lda #0
+++
     sep #$20
     jsr TimeTransfer
 
@@ -700,7 +726,9 @@ SumTransfers:
     lda $01, s
     dec a
     sta $01, s
-    bne @loop
+    beq +
+    jmp @loop
++
 
 ; Done timing
     rep #$20 ; 16-bit pops
@@ -713,6 +741,7 @@ SumTransfers:
     pla ; Pop scanline dither index
     pla ; Pop base length
     pla ; Pop transfer dither steps
+    pla ; Pop program start PC
     sep #$20 ; A back to 8-bit
     rts
 
@@ -889,7 +918,7 @@ RunTransferLatencyTest:
     pla ; Discard table pointer
 
     stz RegW
-    stz RegV ; No overhead because no CX4 code run
+    stz RegV ; No overhead subtracted because the program runs the extra cycles
     sep #$20
     jsr CountCycles
     rep #$20
